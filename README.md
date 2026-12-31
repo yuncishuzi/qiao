@@ -1,5 +1,9 @@
 # Qiao
 
+**简体中文** · [English](README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
+**官网：[qiao.bot](https://qiao.bot)** · 国内 [qiao.iyunci.cn](https://qiao.iyunci.cn)
+
 在自己电脑上运行的 AI 助手：一个能长期带着用的助手团队，能操作电脑上的软件，随时按键说话就能吩咐。
 
 > **双重许可。** 开源按 [AGPL-3.0](LICENSE)：免费使用，保留署名；修改后分发或联网提供服务，须按同一许可公开源码。闭源使用、闭源售卖或不公开源码的 SaaS，需要[商业授权](COMMERCIAL_LICENSE.md)。中文说明见 [LICENSE.zh-CN.md](LICENSE.zh-CN.md)。
@@ -45,7 +49,7 @@
 支持 macOS 13.5 及以上、Windows 10 及以上。
 
 - 第一次打开会从 GitHub 下载运行时和 Office 组件（约 160 MB），之后断网也能打开。GitHub 连不上时，先打开代理软件的「系统代理」再点重试，应用会跟着系统代理走。
-- 安装包没有签名时，系统会拦一下。Mac：系统设置 → 隐私与安全性，拉到下面点「仍要打开」。Windows：点「更多信息」→「仍要运行」。
+- Mac 安装包已签名并通过 Apple 公证。Windows 安装包还没有签名，系统拦下时点「更多信息」→「仍要运行」。
 - 有新版本时应用会自己下载，重启后换上。
 
 ## 第一次使用
