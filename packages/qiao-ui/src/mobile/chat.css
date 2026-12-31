@@ -1,0 +1,1081 @@
+/*
+ * qiao-ui 移动端：聊天（chat.js）。外形同电脑上的 Agent 对话页（qiao-ui .qu-composer / .qu-bubble / .qu-activity-*、
+ * dsh-qiao-chat 的 qac-*），尺寸按手机：正文 16、触控区 ≥ 44。实色表面，不用毛玻璃；圆角都用 --qu-r-* 令牌，
+ * 只有头像、状态圈是圆的。
+ */
+
+/* ================================================================ Composer 输入框 */
+
+.qum-composer {
+  position: relative;
+  min-width: 0;
+}
+/* @ 提到谁的列表：浮在输入卡上面（键盘弹起时输入卡在键盘上面，列表跟着它），焦点留在输入框 */
+.qum-mention {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100% - 4px);
+  z-index: 3;
+  max-height: min(264px, 40vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border-radius: var(--qum-r-lg);
+  background: var(--qu-surface);
+  box-shadow: var(--qum-shadow-float);
+}
+.qum-composer:not([data-dock]) .qum-mention {
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+}
+.qum-mention-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: var(--qum-r-btn);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-mention-item[aria-selected="true"] {
+  background: var(--qu-fill);
+}
+.qum-mention-item[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.qum-mention-avatar {
+  flex: none;
+  display: flex;
+}
+.qum-mention-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.qum-mention-label {
+  font-size: var(--qum-fs-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-mention-desc {
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 贴底那一块：页面底色，底下让出安全区；键盘弹起时让出键盘（MobileRoot keyboardInset=false 时 --qum-kb 是 0） */
+.qum-composer[data-dock] {
+  padding: 8px 12px calc(8px + var(--qum-safe-bottom, 0px));
+  background: var(--qu-bg);
+}
+.qum-composer[data-dock][data-kb] {
+  padding-bottom: calc(8px + var(--qum-kb, 0px));
+}
+/* 放在 Page 的 bottom 里：底栏自己的内边距、细线让给输入框（它自己让安全区）。
+   data-flush 由 Composer 打上（老安卓 WebView 不认 :has），:has 只是补充 */
+.qum-page-bottom[data-flush] {
+  padding: 0;
+  border-top: 0;
+}
+/* 分开写：不认 :has 的浏览器会丢掉整条选择器列表 */
+.qum-page-bottom:has(.qum-composer[data-dock]) {
+  padding: 0;
+  border-top: 0;
+}
+
+/* 下一句的猜测：输入卡上面一个细边实色胶囊（用户 12-04 从圆角方形换成胶囊），一行字，点了填进输入框。
+   颜色同输入卡：白色实底 + 细边 + 轻投影、正文色字，只有星星是主题色（主题色浅底用户 12-04 #26「不好看」）。
+   占位置、把输入框那块撑高（浮在上面会盖住任务条，用户 12-05「还是换成原来那样」）；出现 / 收起时高度从 0 展开、收回
+   （同 Collapse：grid 行 0fr ↔ 1fr），外面量的输入框高度一帧帧变，消息列表跟着平滑让出、收回，不是一下跳（用户 12-05）。
+   clip 左右多伸 12、pad 再缩回来：overflow 裁切时不裁掉胶囊的投影 */
+.qum-composer-guess {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 240ms var(--qu-ease), opacity 160ms ease;
+}
+.qum-composer-guess[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 240ms var(--qu-ease), opacity 200ms ease 60ms;
+}
+.qum-composer-guess-clip {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 -12px;
+}
+.qum-composer-guess-pad {
+  display: flex;
+  padding: 2px 12px 8px;
+}
+.qum-composer-guess .qum-composer-suggest {
+  transform: translateY(6px) scale(0.96);
+  transform-origin: left bottom;
+  transition: transform 240ms var(--qu-ease-spring);
+}
+.qum-composer-guess[data-open] .qum-composer-suggest {
+  transform: none;
+}
+.qum-composer-guess[data-open] .qum-composer-suggest:active {
+  transform: scale(0.97);
+}
+.qum-composer-suggest {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--qu-border);
+  border-radius: 9999px;
+  background: var(--qu-surface);
+  box-shadow: var(--qu-shadow-raised);
+  color: var(--qu-fg);
+  font: inherit;
+  font-size: var(--qum-fs-sub);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 猜测和输入卡之间的一块（Composer above：Bot 聊天的任务条、提示横幅），一条条竖着排、隔 8，和输入卡隔 8；里面都没画东西时不占地方 */
+.qum-composer-above {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.qum-composer-above:empty {
+  display: none;
+}
+.qum-composer-suggest:active {
+  background: var(--qu-press);
+}
+.qum-composer-suggest-spark {
+  flex: none;
+  display: flex;
+  color: var(--qu-primary);
+}
+.qum-composer-suggest-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 输入卡：灰色实心，无边框无投影，圆角同桌面 .qu-composer（--qu-r-2xl，长高了也不变）。
+   一行时 44 高 = 4 + 36 + 4：按钮 36，输入框 8 + 20（行高）+ 8 = 36，字的行盒正好在卡的正中（用户 12-03「输入框内部不居中」） */
+.qum-composer-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top top top"
+    "left input right";
+  align-items: end;
+  /* 圆角固定 22（用户 12-03 方案 B「输入框用 22」）：一行时（44 高）看着像胶囊，多行时还是大圆角矩形，不用 9999。
+     引用条等贴着内边距的块圆角 = 卡的圆角 − 内边距（22 − 4 = 18）；里面的图标钮是圆形（--qum-r-icon） */
+  --qum-composer-r: 22px;
+  --qum-composer-inset: 4px;
+  --qum-composer-r-in: calc(var(--qum-composer-r) - var(--qum-composer-inset));
+  min-height: 44px;
+  padding: var(--qum-composer-inset);
+  border: 0;
+  border-radius: var(--qum-composer-r);
+  background: var(--qu-fill);
+  box-shadow: none;
+}
+/* 没字时的发送钮（showSend）：白色立体钮不变淡，只是箭头灰色 */
+.qum-composer-send[data-idle]:disabled {
+  opacity: 1;
+  color: var(--qu-subtle);
+}
+
+/* 浮起的输入卡（variant="float"，同 TabBar float）：白底、细边、柔和投影。
+   贴底那一块（用户 12-04「两边圆角位置不要遮挡，让消息能穿过」「到输入框最宽的位置」）：卡片上沿到圆角肩部（上沿往下 22 = 圆角）
+   透明，后面的消息从两边圆角旁边穿过；从肩部往下到底铺页面底色（卡片的 ::before，左右铺满贴底那块）。 */
+.qum-composer[data-variant="float"] .qum-composer-card {
+  /* 48 高（用户 12-04「输入框高度要不要大一点」→「改成 48」）：按钮仍是 36，四周留 6，同标签栏胶囊里滑块的 6（52 时留 8 比标签栏宽，不协调）；
+     圆角 24 = 一行时是胶囊 */
+  --qum-composer-r: 24px;
+  --qum-composer-inset: 6px;
+  min-height: 48px;
+  /* 细边算在 6 里：边框 + 内边距 = 6，整张卡正好 48 */
+  padding: calc(var(--qum-composer-inset) - var(--qum-hair));
+  position: relative;
+  border: var(--qum-hair) solid var(--qu-border);
+  background: var(--qu-surface);
+  box-shadow: var(--qum-shadow-dock);
+}
+.qum-composer[data-variant="float"][data-dock] {
+  padding-left: var(--qum-gap);
+  padding-right: var(--qum-gap);
+  background: transparent;
+}
+.qum-composer[data-variant="float"][data-dock] .qum-composer-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--qum-composer-r); /* 圆角肩部 */
+  left: calc(-1 * var(--qum-gap));
+  right: calc(-1 * var(--qum-gap));
+  /* 多铺 2：贴底那块和下面标签栏之间小数像素取整时会漏一条，后面的消息透出来成一道细线（用户 12-04） */
+  bottom: calc(-10px - var(--qum-safe-bottom, 0px));
+  background: var(--qu-bg);
+  pointer-events: none;
+}
+.qum-composer[data-variant="float"][data-dock][data-kb] .qum-composer-card::before {
+  bottom: calc(-10px - var(--qum-kb, 0px));
+}
+
+/* 一行：左中右按中线对齐（不是贴底），字和按钮同一条中线 */
+.qum-composer[data-layout="inline"] .qum-composer-card {
+  align-items: center;
+}
+/* 展开：字整行在上，按钮在下面一排 */
+.qum-composer[data-layout="stacked"] .qum-composer-card {
+  grid-template-areas:
+    "top top top"
+    "input input input"
+    "left . right";
+  padding-top: 8px;
+}
+
+.qum-composer-top {
+  grid-area: top;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 0 6px;
+}
+.qum-composer-left {
+  grid-area: left;
+  display: flex;
+  align-items: center;
+}
+.qum-composer-right {
+  grid-area: right;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.qum-composer-input {
+  grid-area: input;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--qu-fg);
+  caret-color: var(--qu-primary);
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  line-height: 20px;
+  resize: none;
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* 占位字和输入的字同一个行盒（不另设行高、内边距），一起居中 */
+.qum-composer-input::placeholder {
+  color: var(--qu-subtle);
+  opacity: 1;
+}
+/* 展开时字左右留 10（只有字时贴着圆角太挤，用户 12-05），上面的附件格跟着往里收 10，和字对齐（#38）；
+   「＋」/ 发送留在两个角里，和卡的圆角同心 */
+.qum-composer[data-layout="stacked"] .qum-composer-input {
+  min-height: 32px;
+  padding: 6px 10px 6px;
+}
+.qum-composer[data-layout="stacked"] .qum-composer-top {
+  padding-inline: 10px;
+}
+
+/* 「＋」、麦克风、发送 / 停止：圆角方形 36（--qum-r-sm），点按区往外扩到 44 */
+.qum-composer-btn,
+.qum-composer-send {
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qum-r-icon);
+  background: none;
+  color: var(--qu-fg);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms, transform 120ms;
+}
+/* ＋ / 麦克风：就是桌面库的 secondary 按钮（同电脑上 Bot / Agent 输入框的「＋」：--qu-surface 底、--qu-shadow-raised、
+   按下 --qu-fill），这里只改成手机尺寸 36、和卡同心的圆角、图标 20；点按区照样扩到 44 */
+/* 发送 / 停止：桌面库的 primary 按钮（0.10.3 起的立体：细圈、上沿高光、sheen 渐变、外投影，按下往里凹），同样只改尺寸和圆角 */
+.qum-composer-btn.qu-btn[data-variant],
+.qum-composer-send.qu-btn[data-variant] {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--qum-r-icon);
+}
+.qum-composer-send.qu-btn[data-variant] svg {
+  width: 20px;
+  height: 20px;
+}
+.qum-composer-btn.qu-btn[data-variant] svg {
+  width: 20px;
+  height: 20px;
+}
+.qum-composer-btn::before,
+.qum-composer-send::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.qum-composer-btn:active {
+  background: var(--qu-press);
+}
+.qum-composer-btn:disabled {
+  cursor: default;
+}
+/* 发送 / 停止：主色圆角方钮（不是圆的），出现时轻轻弹出来 */
+.qum-composer-send {
+  background: var(--qu-primary);
+  color: var(--qu-on-primary);
+  animation: qum-composer-pop 200ms var(--qu-ease-spring) both;
+}
+.qum-composer-send:active {
+  transform: scale(0.94);
+}
+@keyframes qum-composer-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+.qum-composer-btn:focus-visible,
+.qum-composer-send:focus-visible,
+.qum-composer-draft-close:focus-visible {
+  outline: 2px solid var(--qu-primary);
+  outline-offset: 1px;
+}
+
+/* 不能用（别处在用、离线）：卡不变，只把字和按钮调暗 */
+.qum-composer[data-disabled] .qum-composer-input {
+  opacity: 0.62;
+}
+.qum-composer[data-disabled] :is(.qum-composer-left, .qum-composer-right) {
+  opacity: 0.5;
+}
+
+/* ---- 输入卡上面那条：引用 / 正在编辑 ---- */
+.qum-composer-draft {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 2px 0 12px;
+  border-radius: var(--qum-composer-r-in, var(--qu-r-xl));
+  background: var(--qu-bg);
+  font-size: var(--qum-fs-sub);
+  line-height: 20px;
+}
+.qum-composer-draft-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--qu-muted);
+}
+.qum-composer-draft[data-kind="quote"] .qum-composer-draft-text {
+  padding-left: 10px;
+  border-left: 3px solid var(--qu-primary);
+}
+.qum-composer-draft[data-kind="edit"] .qum-composer-draft-text {
+  color: var(--qu-fg);
+}
+.qum-composer-draft-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--qu-primary);
+}
+.qum-composer-draft-close {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qum-r-sm);
+  background: none;
+  color: var(--qu-subtle);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-composer-draft-close:active {
+  background: var(--qu-press);
+}
+
+/* 附件横条放进输入卡：格子用页面底色才和灰卡分得开 */
+.qum-composer-top > .qum-uploader[data-layout="strip"] {
+  margin: 0 -4px;
+  padding: 2px 4px 0;
+}
+.qum-composer-top .qum-uploader[data-layout="strip"] .qum-up-face {
+  background: var(--qu-bg);
+  /* 输入卡是白底时格子和卡分不开：加一圈细边（用户 12-05） */
+  box-shadow: inset 0 0 0 1px var(--qu-border);
+}
+
+/* ================================================================ 消息 */
+
+.qum-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:where(.qum-msg, .qum-thinking, .qum-tools) + :where(.qum-msg, .qum-thinking, .qum-tools) {
+  margin-top: 14px;
+}
+.qum-msg {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* 同一个人接着说：不再出头像行，间距收小 */
+.qum-msg[data-cont] {
+  margin-top: 4px;
+}
+
+/* 助手：一行「小头像 + 名字 + 时间」 */
+.qum-msg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 24px;
+  margin-bottom: 6px;
+  font-size: var(--qum-fs-cap);
+  line-height: 18px;
+  color: var(--qu-subtle);
+}
+.qum-msg-head > :first-child {
+  flex: none;
+}
+.qum-msg-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--qum-fs-sub);
+  font-weight: var(--qu-fw-semibold, 600);
+  color: var(--qu-fg);
+}
+.qum-msg-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.qum-msg-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.qum-msg[data-side="user"] {
+  padding-left: 15%;
+}
+.qum-msg[data-side="user"] .qum-msg-main {
+  align-items: flex-end;
+}
+.qum-msg-main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 气泡：助手细边淡底、左上角收尖；用户主色、右上角收尖 */
+.qum-msg-bubble {
+  padding: 9px 13px;
+  border-radius: var(--qu-r-2xl);
+  font-size: var(--qum-chat-fs, var(--qum-fs-body));
+  line-height: 1.47;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: none;
+  transition: filter 120ms;
+}
+.qum-msg[data-side="assistant"] .qum-msg-bubble {
+  border: 1px solid var(--qu-border);
+  border-top-left-radius: var(--qu-r-sm);
+  background: color-mix(in srgb, var(--qu-fg) 3%, var(--qu-bg));
+  color: var(--qu-fg);
+}
+.qum-msg[data-side="assistant"][data-cont] .qum-msg-bubble {
+  border-top-left-radius: var(--qu-r-2xl);
+}
+.qum-msg[data-side="user"] .qum-msg-bubble {
+  border-top-right-radius: var(--qu-r-sm);
+}
+.qum-msg[data-tone="primary"] .qum-msg-bubble {
+  background: var(--qu-primary);
+  color: var(--qu-on-primary);
+}
+/* 用户气泡默认：当前主题色 10% 透明（--qu-selected，各主题跟着变，用户 12-04「不要所有主题统一」；不认 color-mix 的老 WebView 是 --qu-fill）。
+   墨黑深色的主色接近白，实色主色气泡也换成这个 */
+[data-qu-palette="ink"][data-qu-mode="dark"] .qum-msg[data-tone="primary"] .qum-msg-bubble,
+.qum-msg[data-tone="fill"] .qum-msg-bubble {
+  background: var(--qu-selected);
+  color: var(--qu-fg);
+}
+/* 长按菜单开着：这个气泡暗一点（深色里亮一点） */
+.qum-msg-bubble[data-held] {
+  filter: brightness(0.92);
+}
+[data-qu-mode="dark"] .qum-msg-bubble[data-held] {
+  filter: brightness(1.3);
+}
+.qum-msg-plain {
+  font-size: var(--qum-chat-fs, var(--qum-fs-body));
+  line-height: 1.47;
+  color: var(--qu-fg);
+}
+
+/* 气泡里的 Markdown：段距按聊天收紧，表格横滑 */
+.qum-msg-bubble .qu-md,
+.qum-msg-plain .qu-md {
+  line-height: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+.qum-msg-bubble .qu-md :is(th, td) {
+  max-width: min(62vw, 260px);
+}
+.qum-msg-bubble .qum-code,
+.qum-msg-plain .qum-code {
+  margin: 8px 0;
+}
+.qum-msg[data-tone="primary"] .qum-msg-bubble .qu-md :is(a, code) {
+  color: inherit;
+}
+
+/* 用户气泡里引用的那一句 */
+.qum-msg-quote {
+  margin-bottom: 6px;
+  padding-left: 8px;
+  border-left: 2px solid color-mix(in srgb, currentColor 45%, transparent);
+  font-size: var(--qum-fs-sub);
+  line-height: 20px;
+  opacity: 0.8;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.qum-msg-atts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.qum-msg[data-side="user"] .qum-msg-atts {
+  justify-content: flex-end;
+}
+.qum-msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  color: var(--qu-subtle);
+}
+.qum-msg[data-side="user"] .qum-msg-actions {
+  margin-left: 0;
+  margin-right: -6px;
+}
+
+/* 发送中 / 没发出去 + 重发 */
+.qum-msg-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-subtle);
+}
+.qum-msg-status[data-status="failed"] {
+  color: var(--qu-danger-text);
+}
+.qum-msg-retry {
+  appearance: none;
+  min-height: 32px;
+  margin: -4px -6px -4px 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--qu-r-lg);
+  background: none;
+  color: var(--qu-primary);
+  font: inherit;
+  font-weight: var(--qu-fw-semibold, 600);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-msg-retry:active {
+  background: var(--qu-press);
+}
+
+/* ================================================================ ThinkingRow 「正在思考」 */
+
+.qum-thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  transform-origin: 0 100%;
+  animation: qum-thinking-in 340ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+/* onClick 时整行是按钮 */
+button.qum-thinking {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-thinking-av {
+  flex: none;
+  display: inline-flex;
+  pointer-events: none;
+}
+button.qum-thinking:active .qum-thinking-pill {
+  background-image: linear-gradient(var(--qu-press), var(--qu-press));
+}
+button.qum-thinking:focus-visible {
+  outline: 2px solid var(--qu-primary);
+  outline-offset: 2px;
+  border-radius: var(--qum-r-btn);
+}
+.qum-thinking > :first-child:not(.qum-thinking-pill) {
+  flex: none;
+}
+.qum-thinking-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--qu-border);
+  border-radius: var(--qu-r-2xl);
+  border-top-left-radius: var(--qu-r-sm);
+  background: color-mix(in srgb, var(--qu-fg) 3%, var(--qu-bg));
+  color: var(--qu-muted);
+  font-size: var(--qum-fs-sub);
+}
+.qum-thinking-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@keyframes qum-thinking-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.qum-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+.qum-dots > i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: qum-dot 1.2s ease-in-out infinite;
+}
+.qum-dots > i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.qum-dots > i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes qum-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* ================================================================ ToolRunGroup 「执行工具 N 次」 */
+
+.qum-tools {
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-muted);
+}
+/* 组头：同桌面过程行（.qu-activity-row）——一行灰字，前面一个细边小方块里的箭头（收起 ›、展开 ⌄）。
+   撑满整行：点这一行哪里都能展开 / 收起，不只是箭头和字（用户 12-05） */
+.qum-tools-head {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 8px 0 0;
+  border: 0;
+  border-radius: var(--qu-r-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-tools-head:active {
+  color: var(--qu-fg);
+}
+.qum-tools-chev {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--qu-border);
+  border-radius: var(--qu-r-sm);
+  background: var(--qu-bg);
+}
+.qum-tools-chev > svg {
+  transition: transform 160ms;
+}
+.qum-tools[data-open] .qum-tools-chev > svg {
+  transform: rotate(90deg);
+}
+.qum-tools-summary {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 在跑：字上一道流光 */
+.qum-tools[data-running] .qum-tools-summary {
+  background: linear-gradient(90deg, var(--qu-muted) 0%, var(--qu-muted) 40%, var(--qu-fg) 50%, var(--qu-muted) 60%, var(--qu-muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: qum-tools-shimmer 1.8s linear infinite;
+}
+@keyframes qum-tools-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+/* 展开后的步骤：挂在左侧一条细竖线下（同桌面 .qu-activity-guide），竖线对着组头箭头框的中线 */
+.qum-tools-list {
+  margin: 0 0 4px 8.5px;
+  padding: 2px 0 2px 16.5px;
+  border-left: 1px solid var(--qu-border);
+  list-style: none;
+}
+
+.qum-step {
+  min-width: 0;
+}
+.qum-step-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--qu-muted);
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+button.qum-step-row {
+  cursor: pointer;
+}
+button.qum-step-row:active {
+  color: var(--qu-fg);
+}
+/* 状态圈：完成是带勾的圈（绿），进行中 / 停了是空心圈，出错是提醒（黄）。
+   只管过程行（.qum-step-row）里的：步骤条（nav.css 的 Steps）也叫 .qum-step-mark / .qum-step-title，不限定的话这里的 16px、绿色、
+   不换行会串到步骤条上（圆点变小、竖线对不上、数字变绿，用户 12-04 标记 #4） */
+.qum-step-row > .qum-step-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--qu-ok);
+}
+.qum-step-row > .qum-step-mark[data-state="error"] {
+  color: var(--qu-ind-warn, var(--qu-warn));
+}
+.qum-step-row > .qum-step-mark:is([data-state="running"], [data-state="stopped"])::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--qu-subtle);
+  border-radius: 50%;
+}
+.qum-step-row > .qum-step-mark[data-state="running"]::before {
+  border-color: var(--qu-subtle) var(--qu-subtle) var(--qu-subtle) transparent;
+  animation: qum-step-spin 0.9s linear infinite;
+}
+@keyframes qum-step-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.qum-step-row > .qum-step-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.qum-step-meta {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.qum-step-chev {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  color: var(--qu-subtle);
+}
+.qum-step-meta + .qum-step-chev {
+  margin-left: 0;
+}
+.qum-step-title + .qum-step-chev {
+  margin-left: auto;
+}
+.qum-step-chev > svg {
+  transform: rotate(90deg);
+  transition: transform 160ms;
+}
+.qum-step[data-open] .qum-step-chev > svg {
+  transform: rotate(-90deg);
+}
+.qum-step-detail {
+  min-width: 0;
+  margin: 0 0 8px 24px;
+}
+
+/* ================================================================ CodeBlock（手机尺寸，里面是桌面 .qu-codeblock） */
+
+/* 外形写全（同桌面：浅底、细边、顶上一条名字 + 复制），不靠桌面 components.css 也成立 */
+.qum-code.qu-codeblock {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--qu-r-xl);
+  background: var(--qu-surface-2);
+  box-shadow: inset 0 0 0 1px var(--qu-border);
+  color: var(--qu-fg);
+  font-size: var(--qum-fs-sub);
+  line-height: 1.4;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.qum-code .qu-codeblock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: auto;
+  min-height: 40px;
+  padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--qu-border);
+  color: var(--qu-muted);
+  font-size: var(--qum-fs-sub);
+}
+.qum-code .qu-codeblock-head > span:first-child {
+  min-width: 0;
+}
+.qum-code-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.qum-code-label > svg {
+  flex: none;
+}
+.qum-code-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--qu-font-mono);
+}
+/* 文件标签：文件名是深色字 */
+.qum-code-label[data-file] .qum-code-name {
+  color: var(--qu-fg);
+}
+.qum-code-stat {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+  font-family: var(--qu-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.qum-code-stat > [data-kind="add"] {
+  color: var(--qu-ok-text, var(--qu-ok));
+}
+.qum-code-stat > [data-kind="del"] {
+  color: var(--qu-danger-text, var(--qu-danger));
+}
+/* 复制：手机尺寸的幽灵钮（圆角方形，图标 + 字），在头部右边一直显示 */
+.qum-code .qum-code-copy {
+  flex: none;
+  color: var(--qu-muted);
+  font-size: var(--qum-fs-sub);
+}
+.qum-code .qu-codeblock-pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  font-family: var(--qu-font-mono);
+  font-size: var(--qum-fs-sub);
+  line-height: 1.6;
+  color: var(--qu-fg);
+  white-space: pre;
+  tab-size: 2;
+}
+.qum-code .qu-codeblock-pre[data-wrap] {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.qum-code .qu-codeblock-pre[data-diff] > code {
+  display: inline-block;
+  min-width: 100%;
+}
+.qum-code .qu-diff-line {
+  display: block;
+  margin: 0 -12px;
+  padding: 0 12px;
+}
+.qum-code .qu-diff-line[data-kind="add"] {
+  background: color-mix(in srgb, var(--qu-ok) 9%, transparent);
+  color: color-mix(in srgb, var(--qu-ok) 70%, var(--qu-fg));
+}
+.qum-code .qu-diff-line[data-kind="del"] {
+  background: color-mix(in srgb, var(--qu-danger) 8%, transparent);
+  color: color-mix(in srgb, var(--qu-danger) 70%, var(--qu-fg));
+}
+.qum-code .qu-diff-line:is([data-kind="hunk"], [data-kind="meta"]) {
+  color: var(--qu-subtle);
+}
+
+/* 减少动效 */
+[data-qu-motion="reduced"] :is(.qum-dots > i, .qum-tools[data-running] .qum-tools-summary, .qum-step-mark[data-state="running"]::before) {
+  animation: none !important;
+}
+[data-qu-motion="reduced"] :is(.qum-composer-guess, .qum-composer-guess .qum-composer-suggest) {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-qu-motion="full"]) :is(.qum-dots > i, .qum-tools[data-running] .qum-tools-summary, .qum-step-mark[data-state="running"]::before) {
+    animation: none !important;
+  }
+  :root:not([data-qu-motion="full"]) :is(.qum-composer-guess, .qum-composer-guess .qum-composer-suggest) {
+    transition: none !important;
+  }
+}
+
+/* 老 WebView（安卓 Chrome 90–110）不认 color-mix：上面写了 color-mix 的声明里有 var()，解析时总算合法、盖掉前面的普通颜色，
+   到算值时才失效（变成初始值，底色没了）。所以普通颜色放在这里，只在不认 color-mix 时生效。mobile-shapes.test 管着：每条带 var() 的 color-mix 在这里都有同选择器同属性的一条。 */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .qum-msg[data-side="assistant"] .qum-msg-bubble {
+    background: var(--qu-surface-2);
+  }
+  .qum-msg-quote {
+    border-left: 2px solid var(--qu-border-strong);
+  }
+  .qum-thinking-pill {
+    background: var(--qu-surface-2);
+  }
+  .qum-code .qu-diff-line[data-kind="add"] {
+    background: var(--qu-ok-soft);
+    color: var(--qu-ok-text);
+  }
+  .qum-code .qu-diff-line[data-kind="del"] {
+    background: var(--qu-danger-soft);
+    color: var(--qu-danger-text);
+  }
+}

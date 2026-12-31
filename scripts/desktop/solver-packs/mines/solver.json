@@ -1,0 +1,25 @@
+{
+  "name": "mines",
+  "version": 3,
+  "title": "扫雷",
+  "about": "根据数字和未开格推断安全格，支持常规、扁平配色和老式立体按钮样子",
+  "main": "main.mjs",
+  "runtime": "node",
+  "parts": [
+    "align.mjs",
+    "bevel.mjs"
+  ],
+  "arg": "board 填整盘 x y 宽 高 行 列 总雷数；右键标记确定的雷，默认只点确定安全的格，允许猜时 policy 写 solver mines guess",
+  "match": {
+    "live": {
+      "feed": "frames",
+      "click": [
+        "left",
+        "right"
+      ],
+      "grid": "need",
+      "tick": 65,
+      "pixels": 2048
+    }
+  }
+}

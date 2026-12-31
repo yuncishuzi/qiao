@@ -1,0 +1,73 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "qiao",
+  "description": "Qiao on this computer: speech to text and AI pictures, with your Qiao account.",
+  "author": {
+    "name": "Qiao"
+  },
+  "license": "UNLICENSED",
+  "extensions": {
+    "dev.openfilm": {
+      "title": {
+        "en": "Qiao",
+        "zh-CN": "Qiao"
+      },
+      "summary": {
+        "en": "Speech to text and AI pictures by Qiao, with your Qiao account. No key.",
+        "zh-CN": "用 Qiao 账号转写语音、生成画面，不用 Key。"
+      },
+      "about": "Qiao, with the account signed in on this computer",
+      "on": true,
+      "service": {
+        "name": "Qiao",
+        "verbs": [
+          "asr",
+          "image",
+          "cutout"
+        ],
+        "models": {
+          "asr": [
+            {
+              "id": "sensevoice",
+              "name": "SenseVoice"
+            }
+          ],
+          "image": [
+            {
+              "id": "qiao-image",
+              "name": "Qiao 生图",
+              "spec": {
+                "ratios": [
+                  "16:9",
+                  "9:16",
+                  "1:1",
+                  "4:3",
+                  "3:4"
+                ],
+                "refs": 4,
+                "qualities": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "sizes": [
+                  "1k"
+                ],
+                "transparent": true
+              }
+            }
+          ],
+          "cutout": [
+            {
+              "id": "qiao-cutout",
+              "name": "Qiao 抠图"
+            }
+          ]
+        },
+        "key": {},
+        "keyless": true,
+        "links": {}
+      }
+    }
+  }
+}

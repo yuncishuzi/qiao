@@ -1,0 +1,10 @@
+{
+  "name": "qiao-force-graph-chunk",
+  "private": true,
+  "description": "scripts/sync-force-graph.mjs 打 client.forcegraph.js 用的依赖；版本和 package-lock.json 一起锁定",
+  "dependencies": {
+    "3d-force-graph": "1.80.2",
+    "three": "0.186.0",
+    "esbuild": "0.28.2"
+  }
+}

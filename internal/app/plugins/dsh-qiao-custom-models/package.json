@@ -1,0 +1,27 @@
+{
+  "name": "dsh-qiao-custom-models",
+  "version": "0.1.0",
+  "description": "设置 → 自定义模型：按协议（OpenAI 兼容 / OpenAI Responses / Anthropic）接入用户自己的模型服务，地址、Key、模型都由用户填写。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

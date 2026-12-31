@@ -1,0 +1,13 @@
+{
+  "name": "link",
+  "version": 1,
+  "title": "连连看",
+  "about": "排成网格的图案块，点两块一样的、能用不超过两个拐弯的线连上（线只走空位，可以绕到最外圈）就一起消掉，消完为止",
+  "main": "main.mjs",
+  "runtime": "node",
+  "arg": "不用写参数",
+  "match": {
+    "blocks": true
+  },
+  "sha256": "8fa6103aa8c7128f7849f1e37e9ac63c6de82fd0d3efbc0884bd45f79df6118c"
+}

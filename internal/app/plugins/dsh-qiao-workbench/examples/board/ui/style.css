@@ -1,0 +1,79 @@
+/* 样子都来自 qiao-ui 的零件（qu-page-head、qu-section-head、qu-card、qu-tag、qu-btn、qu-form…），这里只管布局：
+   flex / grid、宽高、间距、滚动。颜色只在两处用到变量：截止日过期 / 快到期的字、清单做完的字。 */
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--qu-bg); }
+body { display: flex; flex-direction: column; overflow: hidden; }
+body.is-dragging { cursor: grabbing; user-select: none; }
+
+/* 页头 + 筛选：宽时筛选一行，窄时折行 */
+.top { flex: none; display: flex; flex-direction: column; gap: var(--qu-s-3); padding: var(--qu-s-3) var(--qu-s-4) 0; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qu-s-2); }
+.filters #search { flex: 1 1 160px; }
+.filters select { flex: 0 1 auto; width: auto; max-width: 128px; }
+@media (max-width: 480px) { .filters #search { flex-basis: 100%; } }
+
+/* 看板：横向一列列排，列多了横着滚；窄屏一屏差不多一列，滑动时按列停住 */
+.board { flex: 1; min-height: 0; display: flex; gap: var(--qu-s-4); align-items: flex-start; padding: var(--qu-s-3) var(--qu-s-4) var(--qu-s-4); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--qu-s-4); }
+.col { flex: 0 0 272px; max-height: 100%; min-height: 0; display: flex; flex-direction: column; gap: var(--qu-s-1); scroll-snap-align: start; }
+@media (max-width: 480px) { .col { flex-basis: calc(100vw - 64px); } }
+.col-head { flex: none; }
+.col-head .qu-section-title { display: flex; align-items: center; gap: var(--qu-s-2); cursor: default; }
+.col-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cards { flex: 0 1 auto; min-height: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--qu-s-2); padding: 2px; margin: -2px; }
+.col-empty { padding: var(--qu-s-4); }
+
+/* 卡片：qu-card 原样，只把内边距收紧一点 */
+.card { padding: var(--qu-s-3); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.card.dragging { display: none; }
+.card .qu-card-title { display: block; overflow-wrap: anywhere; }
+.card .qu-card-body { margin-top: var(--qu-s-2); display: flex; flex-direction: column; gap: var(--qu-s-2); }
+.labels { display: flex; flex-wrap: wrap; gap: var(--qu-s-1); }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qu-s-1) var(--qu-s-3); }
+.meta > span { display: inline-flex; align-items: center; gap: var(--qu-s-1); }
+.meta .who { margin-left: auto; min-width: 0; max-width: 50%; }
+.meta .who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 过期、快到期：只给截止日的字上色（设计规范第 5 节） */
+.due[data-due="overdue"] { color: var(--qu-danger-text); }
+.due[data-due="soon"] { color: var(--qu-warn); }
+.check[data-all] { color: var(--qu-ok-text); }
+
+/* 拖动：跟着指针的影子是浮层（用浮层阴影），原位置留一个虚线占位 */
+/* qu-card[data-interactive] 带 transform 过渡：影子要跟手，不过渡（.qu-card.ghost 压过组件库的选择器） */
+.qu-card.ghost { position: fixed; left: 0; top: 0; z-index: var(--qu-z-pop); pointer-events: none; box-shadow: var(--qu-shadow-pop); cursor: grabbing; transition: none; }
+.holder { flex: none; border: 1px dashed var(--qu-border-strong); border-radius: var(--qu-r-xl); background: var(--qu-fill); }
+
+/* 加卡片、加一列 */
+.add-card { flex: none; }
+.add-card-btn { justify-content: flex-start; }
+.add-card textarea { min-height: 56px; resize: none; }
+.row { display: flex; gap: var(--qu-s-2); margin-top: var(--qu-s-2); }
+.add-col { flex: none; }
+
+/* 卡片详情（右边抽屉） */
+.detail { --qu-drawer-w: 440px; }
+.detail .qu-drawer-head { align-items: flex-start; padding: var(--qu-s-3) var(--qu-s-3) var(--qu-s-1) var(--qu-s-4); }
+/* 标题直接在抽屉头里改：看着像标题，点进去才是输入框 */
+.detail-title { flex: 1; min-width: 0; min-height: 0; margin-left: calc(-1 * var(--qu-s-2)); padding: var(--qu-s-1) var(--qu-s-2); resize: none; overflow: hidden; border-color: transparent; background: transparent; font-size: var(--qu-fs-lg); font-weight: var(--qu-fw-semibold); }
+.detail .qu-drawer-body { padding: var(--qu-s-1) var(--qu-s-4) var(--qu-s-4); }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qu-s-3); }
+.field { min-width: 0; }
+.block { margin-top: var(--qu-s-4); display: flex; flex-direction: column; gap: var(--qu-s-2); }
+.block textarea { resize: vertical; min-height: 80px; }
+.stamp { margin: var(--qu-s-4) 0 0; color: var(--qu-subtle); font-size: var(--qu-fs-xs); }
+.qu-drawer-foot { justify-content: flex-start; padding: var(--qu-s-3) var(--qu-s-4); }
+.qu-drawer-foot .spacer { flex: 1; }
+
+.label-picker { display: flex; flex-wrap: wrap; gap: var(--qu-s-2); }
+.new-label { display: flex; flex-direction: column; gap: var(--qu-s-2); width: 100%; }
+.swatches { --qu-swatch: 22px; gap: var(--qu-s-2); padding: var(--qu-s-1); }
+
+.checklist { display: flex; flex-direction: column; gap: var(--qu-s-2); }
+.check-item { padding-block: 0; }
+.check-item .qu-input { padding: 0; }
+.check-item[data-done] input { color: var(--qu-muted); text-decoration: line-through; }
+
+/* 列菜单、归档 */
+.col-menu { min-width: 150px; }
+.archive-list { margin-top: var(--qu-s-3); }
+.archive-list .qu-item-text { display: flex; flex-direction: column; gap: 2px; }
+.archive-list .labels { margin-top: var(--qu-s-1); }

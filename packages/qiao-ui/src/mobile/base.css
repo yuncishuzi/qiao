@@ -1,0 +1,173 @@
+/*
+ * qiao-ui 移动端：尺寸变量和基础。颜色用 tokens.css 的 --qu-*（和桌面同一套主题）。
+ * 类名 qum-*。安全区读原生壳注入的 --qm-safe-top / --qm-safe-bottom（安卓、鸿蒙注入，iOS 用 env()）。
+ */
+
+.qum-root {
+  /* 安全区：在 .qum-root 上算，外层（手机框 / 原生壳）设的 --qm-safe-* 才生效 */
+  --qum-safe-top: var(--qm-safe-top, env(safe-area-inset-top, 0px));
+  --qum-safe-bottom: var(--qm-safe-bottom, env(safe-area-inset-bottom, 0px));
+
+  /* 字号：只用这几档（用户 12-03「字体大小有点乱，有些很大」）。正文 15；聊天正文跟「消息字号」设置（--qum-chat-fs，缺省同正文） */
+  --qum-fs-title-lg: 26px; /* 根页面大标题 */
+  --qum-fs-display: 22px; /* 大字：验证码格、滚轮、字母索引气泡、结果页标题 */
+  --qum-fs-title: 17px; /* 导航栏标题、大按钮 */
+  --qum-fs-sheet: 16px; /* 底部弹层标题：比导航栏标题小一号（用户 12-04） */
+  --qum-fs-body: 15px; /* 正文：列表标题、输入框、按钮、标签页、聊天正文缺省 */
+  --qum-fs-sub: 13px; /* 次要：说明、右侧值、分组标题、时间、小按钮 */
+  --qum-fs-cap: 12px; /* 注脚：标签、消息头的名字和时间、上传格的字 */
+  --qum-fs-badge: 11px; /* 角标数字、标签栏文字、文件类型角标 */
+  /* 老名字（0.16.2 及以前，手机 App 的样式还在用），指向上面这几档；库里不再用。原来的 --qum-fs-title（26）现在叫 --qum-fs-title-lg，--qum-fs-title 改成 17 */
+  --qum-fs: var(--qum-fs-body);
+  --qum-fs-sm: var(--qum-fs-sub);
+  --qum-fs-xs: var(--qum-fs-sub);
+  --qum-fs-xxs: var(--qum-fs-badge);
+  --qum-fs-lg: var(--qum-fs-title);
+  --qum-fs-xl: var(--qum-fs-display);
+
+  /* 尺寸 */
+  --qum-touch: 44px; /* 最小触控区 */
+  --qum-h-lg: 44px; /* 输入框（按钮另有 --qum-h-btn / --qum-h-btn-lg） */
+  --qum-h-md: 36px;
+  --qum-h-btn: 36px; /* 按钮 md、弹窗底部按钮 */
+  --qum-h-btn-lg: 48px; /* 按钮 lg：整宽主按钮（登录、页底操作），和输入栏同高 */
+  --qum-h-sm: 32px;
+  --qum-row: 52px; /* 列表行最小高度 */
+  --qum-nav-h: 44px;
+  --qum-nav-h-large: 52px;
+  --qum-tab-h: 50px;
+  --qum-tab-h-plain: 44px; /* 一排图标的标签栏（variant="plain"）：不写字，44 够点（用户 12-03「tab 栏有点高」） */
+  --qum-gap: 16px; /* 页面左右边距 */
+  /* 线条图标在屏幕上的线宽：不跟图标放大缩小走（16 格的图标放到 20 线会变 1.9px 发糊、两条线挤在一起，用户 12-05）。
+     图标大的地方（空状态 30 多）在容器上改这个变量 */
+  --qum-icon-stroke: 1.5px;
+
+  /* 圆角 */
+  --qum-r-sm: 8px; /* 36 及以下的图标钮、小块 */
+  --qum-r-btn: 12px; /* 带字的按钮（各尺寸）、表单输入框 */
+  --qum-r-icon: 50%; /* 只有图标、单独放的按钮（顶栏、IconButton、输入框里的 ＋ / 发送、回到顶部 / 跳到最新、看图关闭、播放）：圆形（用户 12-03 方案 B） */
+  --qum-r-lg: 14px; /* 分组、大按钮、输入框 */
+  --qum-r-card: 16px;
+  --qum-r-sheet: 18px;
+
+  --qum-hair: 0.5px; /* 分隔线 */
+  --qum-edge: 1px; /* 卡片的边：比分隔线粗，放在分组、聊天里的卡旁边不显得淡（用户 12-04「两个卡片怎么描边差那么多」） */
+  --qum-shadow-float: 0 8px 28px rgba(0, 0, 0, 0.14), 0 0 0 0.5px var(--qu-border);
+  /* 底部浮起的胶囊（TabBar float、Composer float，App 的电脑条也用）：原来 0 6px 20px -8px + 0 1px 3px -1px，用户 12-04「阴影会不会重」→ 约减半 */
+  --qum-shadow-dock: 0 3px 12px -6px var(--qu-shadow-color), 0 1px 2px -1px var(--qu-shadow-color);
+  --qum-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); /* 面板滑入，接近 iOS */
+
+  /* 层级（同一个 MobileRoot 里）：模态层（面板、对话框、看图、菜单）不设 z-index，按打开顺序叠；轻提示永远在最上面 */
+  --qum-z-sticky: 5;
+  --qum-z-toast: 50;
+
+  /* 撑满父元素（真实 App 里父元素是 100% 高的 #root）；页面栈、页面骨架都按它的高度排 */
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  /* clip：同样裁掉超出的，但不能被滚动。hidden 的容器浏览器照样会滚它来露出聚焦的输入框——面板下面垫的那截（.qum-sheet::after，
+     80）让内容比根高出一截，键盘弹起、输入框一聚焦，整层被滚上去 80，面板底下空出一大块（用户 12-04「重命名弹窗底部太空」）。
+     不认 clip 的老 WebView 照旧 hidden */
+  overflow: clip;
+  background: var(--qu-bg);
+}
+
+/* 老 WebView（安卓 Chrome 90–110 不认 color-mix）：值是 color-mix 的令牌整条失效（var() 解析出非法值，属性变成初始值），
+   在这里换成普通颜色。选择器要盖过 tokens.css 的定义（[data-qu-palette]:not(...) 是两级），也要盖到嵌套的主题（ThemeRoot 在里面
+   重新声明令牌）和挂在 body 上的弹层（<html> 上就有 data-qu-*）。各组件里直接写的 color-mix 在各自文件末尾的 @supports 块里另给普通颜色。 */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  :root,
+  .qum-root,
+  .qum-root [data-qu-mode],
+  .qum-root [data-qu-palette],
+  [data-qu-mode][data-qu-mode],
+  [data-qu-palette][data-qu-palette] {
+    --qu-selected: var(--qu-fill);
+    --qu-seg-thumb: var(--qu-surface);
+    --qu-glass: var(--qu-surface);
+  }
+}
+
+.qum-scope {
+  font-family: var(--qu-font);
+  font-size: var(--qum-fs-body);
+  line-height: 1.4;
+  color: var(--qu-fg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+[class^="qum-"],
+[class*=" qum-"],
+[class^="qum-"]::before,
+[class*=" qum-"]::before,
+[class^="qum-"]::after,
+[class*=" qum-"]::after {
+  box-sizing: border-box;
+}
+
+/* 弹层容器：盖在 MobileRoot 上，自己不挡点击 */
+.qum-layers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+}
+.qum-layers > * {
+  pointer-events: auto;
+}
+
+/* 遮罩 */
+.qum-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--qu-scrim);
+  animation: qum-fade-in 200ms ease-out both;
+}
+.qum-overlay[data-state="closed"] {
+  animation: qum-fade-out 200ms ease-in both;
+  pointer-events: none;
+}
+@keyframes qum-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes qum-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 按下态：手机上没有 hover，统一用按下变暗 */
+.qum-press:active {
+  background-image: linear-gradient(var(--qu-press), var(--qu-press));
+}
+
+/* 减少动效（同桌面：跟随系统，<html data-qu-motion> 可覆盖） */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-qu-motion="full"]) [class^="qum-"],
+  :root:not([data-qu-motion="full"]) [class*=" qum-"],
+  :root:not([data-qu-motion="full"]) [class^="qum-"]::before,
+  :root:not([data-qu-motion="full"]) [class*=" qum-"]::before,
+  :root:not([data-qu-motion="full"]) [class^="qum-"]::after,
+  :root:not([data-qu-motion="full"]) [class*=" qum-"]::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+[data-qu-motion="reduced"] [class^="qum-"],
+[data-qu-motion="reduced"] [class*=" qum-"],
+[data-qu-motion="reduced"] [class^="qum-"]::before,
+[data-qu-motion="reduced"] [class*=" qum-"]::before,
+[data-qu-motion="reduced"] [class^="qum-"]::after,
+[data-qu-motion="reduced"] [class*=" qum-"]::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+
+/* 线条图标统一线宽的规则在 components.css（.qu-icon，桌面手机同一条），这里只给手机的令牌 --qum-icon-stroke */

@@ -1,0 +1,98 @@
+/* 记账：只管布局。颜色、字号、圆角、按钮、卡片、列表、表格都来自 qiao-ui（__qiao/qiao-ui/components.css），见 design.md */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--qu-bg); }
+h1, h2, p { margin: 0; }
+[hidden] { display: none !important; }
+.page { max-width: 960px; margin: 0 auto; padding: var(--qu-s-3) var(--qu-s-4) var(--qu-s-6); display: flex; flex-direction: column; gap: var(--qu-s-4); }
+
+/* 页头：账本名是一个按钮（点开换账本），右边月份切换 */
+.qu-page-head { min-width: 0; }
+.qu-btn.book-btn { max-width: 100%; height: auto; padding: 0 var(--qu-s-1); margin-left: calc(-1 * var(--qu-s-1)); font: inherit; color: inherit; }
+#book-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book-btn .qu-i { font-size: var(--qu-fs-sm); color: var(--qu-muted); }
+.book-menu { width: 260px; max-width: calc(100vw - 16px); }
+.menu-form { display: flex; gap: var(--qu-s-1); align-items: center; padding: var(--qu-s-1); }
+.menu-form input { flex: 1; }
+.switch { gap: 0; }
+.qu-btn[data-icon-only] .qu-i { font-size: var(--qu-fs-lg); }
+.period { min-width: 88px; text-align: center; font-weight: var(--qu-fw-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 视图切换 + 点评、导出 */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--qu-s-2); flex-wrap: wrap; }
+.toolbar > .qu-seg { flex: none; }
+.bar-actions { display: flex; gap: var(--qu-s-1); margin-left: auto; }
+.review { display: flex; gap: var(--qu-s-2); align-items: center; }
+.review input { flex: 1; }
+
+/* 关键数字：大一号的数 + 下面一行说明，三个并排 */
+.totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--qu-s-4); }
+.total { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.total-value { font-size: var(--qu-fs-xl); line-height: var(--qu-lh-xl); font-weight: var(--qu-fw-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.total.in .total-value { color: var(--qu-ok-text); }
+.total.neg .total-value { color: var(--qu-danger-text); }
+.total-label { color: var(--qu-muted); font-size: var(--qu-fs-sm); }
+.total-diff { color: var(--qu-subtle); font-size: var(--qu-fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.view { display: flex; flex-direction: column; gap: var(--qu-s-6); }
+.group { display: flex; flex-direction: column; gap: var(--qu-s-1); }
+
+/* 记一笔：宽时两行四列，窄时两列 */
+.entry-form { display: grid; grid-template-columns: 150px 104px minmax(0, 1fr) minmax(0, 1fr); gap: var(--qu-s-3); align-items: end; }
+.entry-form > h2 { grid-column: 1 / -1; }
+.f-note { grid-column: 1 / 4; }
+.f-btns { display: flex; gap: var(--qu-s-2); justify-content: flex-end; }
+.f-btns .qu-btn[data-variant="primary"] { flex: 1; }
+
+/* 筛选 + 按天分组的明细 */
+.entries { display: flex; flex-direction: column; gap: var(--qu-s-2); }
+.filter { display: flex; gap: var(--qu-s-2); align-items: center; }
+.filter input { flex: 1; }
+.filter select { width: 128px; flex: none; }
+.meta { color: var(--qu-muted); font-size: var(--qu-fs-sm); font-variant-numeric: tabular-nums; }
+.meta:empty { display: none; }
+.days { display: flex; flex-direction: column; gap: var(--qu-s-3); }
+.day-head { display: flex; justify-content: space-between; gap: var(--qu-s-2); padding: 0 var(--qu-s-2) var(--qu-s-1); color: var(--qu-muted); font-size: var(--qu-fs-xs); font-variant-numeric: tabular-nums; }
+.qu-item-title.none { color: var(--qu-subtle); }
+.amount { flex: none; font-weight: var(--qu-fw-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount.income { color: var(--qu-ok-text); }
+/* 选中的那笔：修改、删除常显，并浮在整行点击区上面 */
+.qu-item[data-selected] .qu-item-actions { position: relative; z-index: 1; width: auto; height: auto; overflow: visible; clip-path: none; }
+
+/* 分类横条（统计）：名字 | 条 | 金额 | 占比 | 和上月比 */
+.bar { appearance: none; width: 100%; margin: 0; border: 0; background: transparent; font: inherit; text-align: left; display: grid; grid-template-columns: 72px minmax(60px, 1fr) 96px 40px 128px; gap: var(--qu-s-3); }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track, .bar-fill { display: block; }
+.bar-fill.expense { background: var(--qu-muted); }
+.bar-fill.income { background: var(--qu-ok); }
+.bar-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: var(--qu-fw-medium); }
+.bar-pct, .bar-diff { color: var(--qu-muted); font-size: var(--qu-fs-sm); font-variant-numeric: tabular-nums; text-align: right; }
+.empty-sm { padding: var(--qu-s-4); }
+
+/* 全年 */
+.year .c-bars { width: 40%; }
+.year-bars { display: grid; gap: 3px; }
+.year .num { text-align: right; white-space: nowrap; }
+.year .num.in { color: var(--qu-ok-text); }
+.year .num.neg { color: var(--qu-danger-text); }
+.year tr[data-current] > td { background: var(--qu-selected); }
+.year tr.blank > td, .year tr.blank > td.num { color: var(--qu-subtle); }
+
+/* 分类管理 */
+.chips { display: flex; flex-wrap: wrap; gap: var(--qu-s-2); padding: var(--qu-s-1) 0 var(--qu-s-2); }
+.add-cat { display: flex; gap: var(--qu-s-2); align-items: center; max-width: 320px; }
+.add-cat input { flex: 1; }
+
+/* 窄（右栏常见 360–480）：数字小一档，表单两列，横条的「和上月比」换到下一行，全年去掉条 */
+@media (max-width: 480px) {
+  .totals { gap: var(--qu-s-3); }
+  .total-value { font-size: var(--qu-fs-lg); line-height: var(--qu-lh-lg); }
+  .diff-label { display: none; }
+}
+@media (max-width: 640px) {
+  .entry-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .f-note, .f-btns { grid-column: 1 / -1; }
+  .bar { grid-template-columns: 60px minmax(40px, 1fr) 92px 34px; row-gap: 0; }
+  .bar-diff { grid-column: 2 / -1; text-align: left; font-size: var(--qu-fs-xs); }
+  .year .c-bars { display: none; }
+}

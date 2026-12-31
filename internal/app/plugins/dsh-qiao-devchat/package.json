@@ -1,0 +1,13 @@
+{
+  "name": "dsh-qiao-devchat",
+  "version": "0.1.0",
+  "description": "开发用的会话调试工具：模型菜单里的「调试剧本」按剧本流式回复（思考、正文、真实执行的工具调用、提问、出错），不联网、不消耗用量。只在开发版（QIAO_DEV_TOOLS=1）注册。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  }
+}

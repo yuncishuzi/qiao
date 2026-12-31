@@ -1,0 +1,304 @@
+<!doctype html>
+<!-- 桌面开发版的调试菜单（dsh-qiao-devmenu 的 node 半边送这一页，lib/relay.js；App 那头是 client.js）。
+     样子和接口照手机开发版的 mobile/web/scripts/debug-remote.html。在 Mac 上打开 http://127.0.0.1:5190/__qiao_dev/debug，
+     菜单由 App 按当前页面现建，点了在 App 里执行。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qiao 桌面调试菜单</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f5f3; --card: #fff; --line: #e6e3df; --fg: #1f1d1a; --sub: #7a756e; --accent: #3b6fe0; --danger: #d0453a; --ok: #2e8b57; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1b1a19; --card: #252422; --line: #383633; --fg: #ece9e4; --sub: #9b968e; --accent: #7aa2ff; --danger: #ff7a6e; --ok: #6fcf97; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0 8px 0 0; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .spacer { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .crumbs { display: flex; gap: 4px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .crumbs a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .crumbs .here { font-weight: 600; }
+  .page { margin-left: auto; color: var(--sub); font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; border-top: 1px solid var(--line); }
+  .row:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .row .text { flex: 1; min-width: 0; }
+  .row .label { font-weight: 500; }
+  .row .desc { color: var(--sub); font-size: 12px; margin-top: 2px; }
+  .row.danger .label { color: var(--danger); }
+  .row .arrow { color: var(--sub); }
+  .row.busy { opacity: 0.5; }
+  /* 菜单：上面一排 tab，下面卡片网格；右边的记录跟着滚 */
+  #menu { background: transparent; border: 0; overflow: visible; }
+  .menubar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .seg { display: flex; gap: 2px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .menubar .page { margin-left: auto; }
+  .menubar button.danger { color: var(--danger); }
+  .grid { columns: 300px; column-gap: 12px; }
+  .mcard { break-inside: avoid; margin-bottom: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .mcard > header { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 4%, transparent); }
+  .mcard > header .label { font-weight: 600; }
+  .mcard > header .desc { color: var(--sub); font-size: 12px; margin-top: 2px; }
+  .mcard .row:first-of-type { border-top: 0; }
+  .mcard .gap { height: 6px; background: var(--bg); }
+  aside { position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow: auto; }
+  .row.section { cursor: default; background: color-mix(in srgb, var(--fg) 4%, transparent); }
+  .row.section:hover { background: color-mix(in srgb, var(--fg) 4%, transparent); }
+  .row.section .label { font-weight: 600; font-size: 13px; }
+  .empty { padding: 40px 20px; text-align: center; color: var(--sub); }
+  .log { padding: 6px 0; max-height: 70vh; overflow: auto; }
+  .log div { padding: 4px 14px; font-size: 12px; }
+  .log .bad { color: var(--danger); }
+  .log time { color: var(--sub); margin-right: 6px; }
+  aside { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  #timeline { max-height: 46vh; }
+  .log .mark { color: var(--accent); font-weight: 600; }
+  .markbox form { display: flex; gap: 6px; padding: 10px 14px 4px; }
+  .markbox input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .markbox .hint { padding: 0 14px 10px; font-size: 12px; color: var(--sub); min-height: 8px; word-break: break-all; }
+  .recrow { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; }
+  .recrow .hint { padding: 0; flex: 1; min-width: 0; }
+  #rec { flex: none; white-space: nowrap; }
+  #rec[data-on] { color: var(--danger); border-color: var(--danger); }
+  aside h2 { font-size: 13px; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Qiao 桌面调试菜单</h1>
+    <div class="tabs" id="tabs"></div>
+    <span class="spacer"></span>
+    <button id="refresh" title="让 App 按当前页面重新发一份菜单">重取菜单</button>
+    <button id="reload" title="App 整页重新加载">刷新 App 页面</button>
+  </header>
+  <main class="card" id="menu"><div class="empty">等 App 连上……（要开发版 Qiao）</div></main>
+  <aside>
+    <div class="card markbox">
+      <h2>标记 / 录制</h2>
+      <form id="markform"><input id="marktext" placeholder="哪里不对（可不填）" autocomplete="off"><button type="submit">标记</button></form>
+      <div class="hint" id="markinfo"></div>
+      <div class="recrow"><button id="rec" type="button">● 开始录制</button><span class="hint" id="recinfo">点了去 App 里操作，回来点停止：记下页面每一帧的变化，同时连续截图</span></div>
+    </div>
+    <div class="card"><h2>记录</h2><div class="log" id="timeline"></div></div>
+    <div class="card"><h2>执行记录</h2><div class="log" id="log"></div></div>
+  </aside>
+</div>
+<script>
+  // 选中的 tab 记在网址的 # 里（刷新还在）
+  const state = { clients: [], version: -1, pick: null, path: [], tab: decodeURIComponent(location.hash.slice(1)) || undefined };
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  };
+  const bare = (label) => String(label).replace(/^✓ /, "");
+  const current = () => state.clients.find((client) => client.id === state.pick) ?? null;
+
+  async function send(command) {
+    const client = current();
+    if (!client) return;
+    await fetch("debug/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: client.id, command }) });
+  }
+
+  function render() {
+    $("tabs").replaceChildren(...state.clients.map((client) => el("button", { textContent: client.name || client.id, ariaPressed: String(client.id === state.pick), onclick: () => { state.pick = client.id; state.path = []; send({ type: "menu" }); render(); } })));
+    const client = current();
+    renderSide(client);
+    // 记录来得勤：菜单没变就不重画（不然鼠标下的那一行一直闪）
+    const key = JSON.stringify([client?.id, client?.on, client?.page, client?.menu, state.tab]);
+    if (key === state.menuKey) return;
+    state.menuKey = key;
+    const box = $("menu");
+    if (!client) return box.replaceChildren(el("div", { className: "empty", textContent: "等 App 连上……（要开发版 Qiao）" }));
+    if (!client.menu?.on) return box.replaceChildren(el("div", { className: "empty", textContent: "正在取菜单……" }));
+    // 分 tab（用户 12-04「现在有点乱，上方要不要分一下tab类」）：本页 / 跳到… / 全局 / 全局里的几大类各一个；
+    // tab 里每一组一张卡片（有下一级的在卡片里接着展开，用户 12-04「不要弄二级菜单了，直接展开吧」）；顶层的单项（刷新、还原）放右上
+    const { tabs, actions } = tabsOf(client.menu);
+    if (!tabs.some((tab) => tab.key === state.tab)) state.tab = tabs[0]?.key;
+    const tab = tabs.find((item) => item.key === state.tab);
+    const bar = el("div", { className: "menubar" },
+      el("div", { className: "seg" }, ...tabs.map((item) => el("button", { textContent: item.label, ariaPressed: String(item.key === state.tab), onclick: () => { state.tab = item.key; history.replaceState(null, "", `#${encodeURIComponent(item.key)}`); state.menuKey = null; render(); } }))),
+      el("span", { className: "page", textContent: client.page ? `App 在：${client.page}` : "" }),
+      ...actions.map((item) => el("button", { className: item.danger ? "danger" : "", textContent: item.label, title: item.desc ?? "", onclick: () => send({ type: "run", path: [item.label] }) })));
+    box.replaceChildren(bar, el("div", { className: "grid" }, ...(tab ? cardsOf(tab) : [])));
+  }
+
+  /**
+   * 菜单分成 tab：第一个 "-" 前面的是「本页」；后面有下一级的各成一个 tab，它里面 "-" 后面的几大类再各成一个 tab（全局里的那几类）；
+   * 后面的单项是右上的按钮。
+   */
+  function tabsOf(menu) {
+    const groups = [[]];
+    for (const item of menu.items) item === "-" ? groups.push([]) : groups[groups.length - 1].push(item);
+    const tabs = [{ key: "page", label: `本页 · ${menu.title.replace(/^调试 · /, "")}`, items: groups[0], path: [] }];
+    const actions = [];
+    for (const item of groups.slice(1).flat()) {
+      if (!item.items) {
+        actions.push(item);
+        continue;
+      }
+      const inner = [[]];
+      for (const child of item.items) child === "-" ? inner.push([]) : inner[inner.length - 1].push(child);
+      const own = { key: item.label, label: item.label, items: inner[0], path: [item.label] };
+      const kinds = [];
+      for (const child of inner.slice(1).flat()) {
+        if (child.items) kinds.push({ key: `${item.label}/${child.label}`, label: child.label, items: child.items, path: [item.label, child.label], desc: child.desc });
+        else inner[0].push(child);
+      }
+      // 「全局」自己没有散项、只有几大类时不单列一个空 tab（几大类各自已是 tab）。
+      if (own.items.length > 0 || kinds.length === 0) tabs.push(own);
+      tabs.push(...kinds);
+    }
+    return { tabs, actions };
+  }
+
+  /** 一个 tab 的卡片：散着的单项一张（tab 的名字），有下一级的各一张。 */
+  function cardsOf(tab) {
+    const loose = tab.items.filter((item) => item !== "-" && !item.items);
+    const sections = tab.items.filter((item) => item !== "-" && item.items);
+    const cards = [];
+    if (loose.length) cards.push(card(tab.label.replace(/^本页 · /, "这一页"), tab.desc, loose, tab.path));
+    for (const section of sections) cards.push(card(section.label, section.desc, section.items, [...tab.path, section.label]));
+    return cards;
+  }
+
+  function card(title, desc, items, path) {
+    return el("section", { className: "mcard" },
+      el("header", {}, el("div", { className: "label", textContent: title }), desc ? el("div", { className: "desc", textContent: desc }) : null),
+      ...rowsOf(items, path, 0));
+  }
+
+  /** 卡片里的行；有下一级的出一个小标题、下面缩进接着列。 */
+  function rowsOf(items, prefix, depth) {
+    return items.flatMap((item) => {
+      if (item === "-") return [el("div", { className: "gap" })];
+      const path = [...prefix, item.label];
+      const text = el("div", { className: "text" }, el("div", { className: "label", textContent: item.label }), item.desc ? el("div", { className: "desc", textContent: item.desc }) : null);
+      const pad = `padding-left: ${14 + depth * 16}px`;
+      if (item.items) return [el("div", { className: "row section", style: pad }, text), ...rowsOf(item.items, path, depth + 1)];
+      const row = el("div", { className: `row${item.danger ? " danger" : ""}`, style: pad, onclick: () => {
+        row.classList.add("busy");
+        setTimeout(() => row.classList.remove("busy"), 1200);
+        send({ type: "run", path });
+      } }, text);
+      return [row];
+    });
+  }
+
+  const clock = (t) => new Date(t).toLocaleTimeString();
+  function renderSide(client) {
+    const timeline = client?.timeline ?? [];
+    const box = $("timeline");
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+    box.replaceChildren(...timeline.map((line) => el("div", { className: line.mark ? "mark" : line.bad ? "bad" : "" }, el("time", { textContent: clock(line.t) }), line.text)));
+    if (atBottom) box.scrollTop = box.scrollHeight;
+    if (!client) return $("log").replaceChildren();
+    $("log").replaceChildren(...[...client.log].reverse().map((line) => el("div", { className: line.ok ? "" : "bad" }, el("time", { textContent: clock(line.at) }), line.text)));
+  }
+
+  async function poll() {
+    try {
+      const answer = await (await fetch("debug/state", { cache: "no-store" })).json();
+      if (answer.version !== state.version) {
+        state.version = answer.version;
+        state.clients = answer.clients;
+        if (!current() && state.clients.length > 0) {
+          state.pick = state.clients[0].id;
+          state.path = [];
+          send({ type: "menu" });
+        }
+        render();
+      }
+    } catch {
+      // 开发服务器停了：等它回来。
+    }
+    setTimeout(poll, 400);
+  }
+  // 复制一句话：页面不是 https/localhost 时（局域网 IP 打开）没有 navigator.clipboard，退回 execCommand。
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = el("textarea", { value: text });
+      area.style.cssText = "position:fixed;opacity:0;left:-9999px";
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    }
+  }
+  $("markform").onsubmit = async (event) => {
+    event.preventDefault();
+    const client = current();
+    if (!client) return;
+    const text = $("marktext").value.trim();
+    $("markinfo").textContent = "标记中，截图……";
+    try {
+      const answer = await (await fetch("debug/mark", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: client.id, text }) })).json();
+      $("marktext").value = "";
+      if (!answer.n) {
+        $("markinfo").textContent = `没标上：${answer.error ?? ""}`;
+        return;
+      }
+      // 标上了就把「看桌面 #n」复制好，直接粘给 Claude（桌面的编号和手机的分开数）
+      const ask = `看桌面 #${answer.n}`;
+      const copied = await copyText(ask);
+      $("markinfo").textContent = `#${answer.n} 已标记${answer.shot ? "，已截图" : `（没截图：${answer.shotError ?? "截不了"}）`}。${copied ? `已复制「${ask}」，粘给 Claude` : `告诉 Claude「${ask}」`}`;
+    } catch (error) {
+      $("markinfo").textContent = `没标上：${error.message}`;
+    }
+  };
+  // 录制：开始 / 停止（状态看 state 里这台的 capture）。桌面的编号和手机的分开数，所以让 Claude「看桌面录制 Rn」。
+  let lastCapture = null;
+  function renderRec() {
+    const client = current();
+    const capture = client?.capture ?? null;
+    const button = $("rec");
+    button.disabled = !client;
+    if (capture) {
+      lastCapture = capture.n;
+      const secs = Math.max(0, Math.round((Date.now() - capture.since) / 1000));
+      button.dataset.on = "";
+      button.textContent = `■ 停止 R${capture.n}`;
+      $("recinfo").textContent = `录制中 ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}，已截 ${capture.frames ?? 0} 张${capture.castError ? `（截图：${capture.castError}）` : ""}。去 App 里操作吧`;
+    } else {
+      delete button.dataset.on;
+      button.textContent = "● 开始录制";
+      if (lastCapture) $("recinfo").textContent = `R${lastCapture} 录好了。告诉 Claude「看桌面录制 R${lastCapture}」`;
+    }
+  }
+  setInterval(renderRec, 500);
+  $("rec").onclick = async () => {
+    const client = current();
+    if (!client) return;
+    const action = client.capture ? "stop" : "start";
+    $("recinfo").textContent = action === "start" ? "开始中……" : "停止中，等 App 交完……";
+    try {
+      const answer = await (await fetch("debug/capture", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: client.id, action }) })).json();
+      if (answer.error) $("recinfo").textContent = answer.error;
+      else if (action === "stop" && answer.n) {
+        const ask = `看桌面录制 R${answer.n}`;
+        if (await copyText(ask)) $("recinfo").textContent = `R${answer.n} 停了，已复制「${ask}」，粘给 Claude`;
+      }
+    } catch (error) {
+      $("recinfo").textContent = `没成：${error.message}`;
+    }
+  };
+  $("refresh").onclick = () => send({ type: "menu" });
+  $("reload").onclick = () => send({ type: "reload" });
+  poll();
+</script>
+</body>
+</html>

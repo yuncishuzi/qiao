@@ -1,0 +1,1134 @@
+{
+  "source": {
+    "id": "qiao",
+    "name": "Qiao 自己整理",
+    "note": "macOS 自带应用（访达、Safari 浏览器、备忘录、提醒事项、日历、系统设置）的常用做法：快捷键按本机菜单核对，不靠位置点。"
+  },
+  "recipes": [
+    {
+      "id": "finder.notes",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "去常用文件夹用快捷键（「前往」菜单），不要点侧边栏，也不要按位置点：下载 cmd+opt+l（不是 cmd+shift+l）、桌面 cmd+shift+d、文稿 cmd+shift+o、应用程序 cmd+shift+a、个人目录 cmd+shift+h、iCloud 云盘 cmd+shift+i、最近使用 cmd+shift+f。",
+        "去任意路径：key cmd+shift+g，在弹出的框里 type 路径（可以用 ~/ 开头），再 key return。",
+        "视图：cmd+1 图标、cmd+2 列表、cmd+3 分栏、cmd+4 画廊；要看日期、大小先切列表。",
+        "排序是菜单 显示 > 排序方式：名称 cmd+ctrl+opt+1、添加日期 cmd+ctrl+opt+4、修改日期 cmd+ctrl+opt+5、大小 cmd+ctrl+opt+6。排好后看第一行和最后一行的日期，确认最新的在哪一头。",
+        "新建文件夹 cmd+shift+n，新文件夹的名字等着改：type 名字，再 key return。",
+        "打开选中的项 cmd+o，快速查看 cmd+y，拷贝路径 cmd+opt+c，回上层文件夹 cmd+up。"
+      ],
+      "verified": "2026-12-20 读本机菜单核对快捷键（macOS 27.2，只读菜单，未实际操作）"
+    },
+    {
+      "id": "finder.downloads-newest",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "在「下载」文件夹里找最新的文件",
+      "params": [],
+      "commands": [
+        "key cmd+opt+l",
+        "wait 1s",
+        "key cmd+2",
+        "key cmd+ctrl+opt+4"
+      ],
+      "notes": [
+        "cmd+ctrl+opt+4 是按添加日期排（下载下来的时间）；要按改动时间就换成 cmd+ctrl+opt+5。排好后看第一行和最后一行的日期，取最新的那个。"
+      ],
+      "verified": "2026-12-20 读本机菜单核对快捷键（macOS 27.2，只读菜单，未实际操作）"
+    },
+    {
+      "id": "safari.open",
+      "app": {
+        "names": [
+          "Safari浏览器",
+          "Safari"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "在新标签页打开网址或搜索",
+      "params": [
+        "网址或关键词"
+      ],
+      "commands": [
+        "key cmd+t",
+        "wait 1s",
+        "key cmd+l",
+        "type {网址或关键词}",
+        "key return"
+      ],
+      "notes": [
+        "在当前标签页里打开就去掉 key cmd+t。",
+        "地址栏会自动补全：回车后看打开的是不是要的网址。",
+        "其他快捷键：cmd+r 重新加载、cmd+[ 后退、cmd+] 前进、cmd+f 页内查找、cmd+opt+l 显示下载、cmd+d 加书签。"
+      ],
+      "verified": "2026-12-20 读本机菜单核对快捷键（macOS 27.2，只读菜单，未实际操作）"
+    },
+    {
+      "id": "notes.new-note",
+      "app": {
+        "names": [
+          "备忘录"
+        ],
+        "bundleIds": [
+          "com.apple.Notes"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一条备忘录",
+      "params": [
+        "内容"
+      ],
+      "commands": [
+        "key cmd+n",
+        "wait 1s",
+        "type {内容}"
+      ],
+      "notes": [
+        "新备忘录建在左边当前选中的文件夹里；第一行会成为标题，多行用 \\n 分开。",
+        "其他快捷键：cmd+opt+f 搜索备忘录列表、cmd+f 在当前这条里查找、cmd+shift+n 新建文件夹、cmd+shift+l 清单。"
+      ],
+      "verified": "2026-12-20 读应用自带菜单文件核对快捷键（macOS 27.2，未实际操作）"
+    },
+    {
+      "id": "reminders.new",
+      "app": {
+        "names": [
+          "提醒事项",
+          "Reminders"
+        ],
+        "bundleIds": [
+          "com.apple.reminders"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一条提醒事项",
+      "params": [
+        "内容"
+      ],
+      "commands": [
+        "key cmd+n",
+        "wait 1s",
+        "type {内容}"
+      ],
+      "notes": [
+        "新提醒加在左边当前选中的列表里；要放到别的列表，先点左边那个列表再新建。",
+        "要设日期、加备注：选中这条按 cmd+i 打开详细信息。其他：cmd+shift+n 新建列表、cmd+f 搜索。"
+      ],
+      "verified": "2026-12-20 读应用自带菜单文件核对快捷键（macOS 27.2，未实际操作）"
+    },
+    {
+      "id": "calendar.notes",
+      "app": {
+        "names": [
+          "日历",
+          "Calendar"
+        ],
+        "bundleIds": [
+          "com.apple.iCal"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "切视图：cmd+1 日、cmd+2 周、cmd+3 月、cmd+4 年；cmd+t 回到今天，cmd+shift+t 前往某个日期。",
+        "新建日程 cmd+n：建在当前看的那一天。建好后看标题、日期、时间对不对，要改就选中它按 cmd+e 编辑。",
+        "cmd+f 搜索日程；cmd+opt+n 新建日历。"
+      ],
+      "verified": "2026-12-20 读应用自带菜单文件核对快捷键（macOS 27.2，未实际操作）"
+    },
+    {
+      "id": "system-settings.notes",
+      "app": {
+        "names": [
+          "系统设置",
+          "系统偏好设置",
+          "System Settings"
+        ],
+        "bundleIds": [
+          "com.apple.systempreferences"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "打开某个设置：fill 搜索 = 设置名（左上角的搜索框），再点结果里的那一项；左侧栏里看得到的也可以直接 find 它。",
+        "开关用 check 开关名 / uncheck 开关名：先看当前状态，已经是要的状态就不动。不要用 find、click 去点开关：点一下就反过来，连点几次会来回开关。",
+        "改完看一眼开关现在的状态，对了就停，不要再点。",
+        "改了以后弹出确认框（「确定要关闭…吗？」这类）：用户要的就是这个改动时，点框里同意的那个按钮（「关闭」「好」「继续」这类），不要点「取消」；拿不准就问用户。",
+        "要输入密码、按指纹的框：停下请用户自己来。",
+        "改动点了就生效，没有「保存」按钮。"
+      ],
+      "verified": "未在本机实测（只是操作方式，不含快捷键）"
+    },
+    {
+      "id": "wps.new-sheet",
+      "app": {
+        "names": [
+          "WPS Office",
+          "WPS"
+        ],
+        "bundleIds": [
+          "com.kingsoft.wpsoffice.mac"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一个空白表格文件",
+      "params": [],
+      "commands": [
+        "window 前台",
+        "click 新建 [2]",
+        "wait 1s",
+        "click 表格",
+        "wait 空白表格 8s",
+        "click 空白表格",
+        "expect 公式"
+      ],
+      "other": [
+        "window 前台",
+        "click 新建",
+        "wait 1s",
+        "click 表格",
+        "wait 空白表格 8s",
+        "click 空白表格",
+        "expect 公式"
+      ],
+      "notes": [
+        "从「首页」开始：首页有两个「新建」，左边栏那个（第 2 个）弹出类型框；正开着别的文件时只有标签栏一个，先切到「首页」。",
+        "模板页上的「空白表格」是画出来的，控件树里没有，照字点。",
+        "做好了功能区里有「公式」，窗口标题是「工作簿」加数字。"
+      ],
+      "verified": "2026-12-21 WPS 12.1 会话记录里走通过同样的几步；整份连着回放还没在真机上跑"
+    },
+    {
+      "id": "wps.new-doc",
+      "app": {
+        "names": [
+          "WPS Office",
+          "WPS"
+        ],
+        "bundleIds": [
+          "com.kingsoft.wpsoffice.mac"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一个空白文字文档",
+      "params": [],
+      "commands": [
+        "window 前台",
+        "click 新建 [2]",
+        "wait 1s",
+        "click 文字",
+        "wait 新建空白 8s",
+        "click 新建空白",
+        "expect 引用"
+      ],
+      "notes": [
+        "从「首页」开始：首页有两个「新建」，左边栏那个（第 2 个）弹出类型框；正开着别的文件时只有标签栏一个，先切到「首页」。",
+        "模板页上的「新建空白」是画出来的，控件树里没有，照字点。",
+        "做好了功能区里有「引用」，窗口标题是「文字文稿」加数字。"
+      ],
+      "verified": "2026-12-21 WPS 12.1 会话记录里走通过同样的几步；整份连着回放还没在真机上跑"
+    },
+    {
+      "id": "notes.new-blank",
+      "app": {
+        "names": [
+          "备忘录"
+        ],
+        "bundleIds": [
+          "com.apple.Notes"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一条空白备忘录",
+      "params": [],
+      "commands": [
+        "window 前台",
+        "key cmd+n",
+        "wait 1s",
+        "expect 个备忘录"
+      ],
+      "notes": [
+        "新备忘录建在左边当前选中的文件夹里；「N个备忘录」的数变了就是建好了。"
+      ],
+      "verified": "2026-12-17 会话记录里 ⌘N 走通过；整份回放还没在真机上跑"
+    },
+    {
+      "id": "safari.new-tab",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一个标签页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+t"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘T；整份回放还没在真机上跑"
+    },
+    {
+      "id": "safari.tab-n",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到第{序号}个标签页",
+      "params": [
+        "序号"
+      ],
+      "play": true,
+      "commands": [
+        "key cmd+{序号}"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘1、⌘2、⌘3；整份回放还没在真机上跑"
+    },
+    {
+      "id": "safari.next-tab",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到下一个（右边的）标签页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key ctrl+tab"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "safari.prev-tab",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到上一个（左边的）标签页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key ctrl+shift+tab"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "safari.back",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "网页返回上一页（后退）",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+["
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "safari.forward",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "网页前进到下一页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+]"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "safari.reopen-tab",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "把之前关掉的标签页恢复回来",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+shift+t"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "safari.new-window",
+      "app": {
+        "names": [
+          "Safari",
+          "Safari浏览器",
+          "Safari 浏览器"
+        ],
+        "bundleIds": [
+          "com.apple.Safari"
+        ]
+      },
+      "platform": "macos",
+      "task": "已经开着浏览器，再多开一个普通的新窗口",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+n"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.new-tab",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一个标签页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+t"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.tab-n",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到第{序号}个标签页",
+      "params": [
+        "序号"
+      ],
+      "play": true,
+      "commands": [
+        "key cmd+{序号}"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.next-tab",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到下一个（右边的）标签页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key ctrl+tab"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.prev-tab",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到上一个（左边的）标签页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key ctrl+shift+tab"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.back",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "网页返回上一页（后退）",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+["
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.forward",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "网页前进到下一页",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+]"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.reopen-tab",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "把之前关掉的标签页恢复回来",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+shift+t"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "chrome.new-window",
+      "app": {
+        "names": [
+          "Chrome",
+          "谷歌浏览器",
+          "Google Chrome"
+        ],
+        "bundleIds": [
+          "com.google.Chrome"
+        ]
+      },
+      "platform": "macos",
+      "task": "已经开着浏览器，再多开一个普通的新窗口",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+n"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "finder.go-downloads",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "打开下载这个文件夹本身",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+opt+l"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌥⌘L；整份回放还没在真机上跑"
+    },
+    {
+      "id": "finder.go-desktop",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "打开桌面这个文件夹本身",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+shift+d"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "finder.go-documents",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "打开文稿这个文件夹本身",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+shift+o"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "finder.go-applications",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "打开应用程序这个文件夹本身",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+shift+a"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "finder.new-window",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "已经开着访达，再多开一个新窗口",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+n"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘N；整份回放还没在真机上跑"
+    },
+    {
+      "id": "finder.icons",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到图标显示",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+1"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "finder.list",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到列表显示",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+2"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘2；整份回放还没在真机上跑"
+    },
+    {
+      "id": "finder.columns",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到分栏显示",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+3"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "finder.up",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "回到上一层文件夹",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+up"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "finder.new-folder",
+      "app": {
+        "names": [
+          "访达",
+          "Finder"
+        ],
+        "bundleIds": [
+          "com.apple.finder"
+        ]
+      },
+      "platform": "macos",
+      "task": "在现在的文件夹里新建一个文件夹（不起名字）",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+shift+n"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "calendar.day",
+      "app": {
+        "names": [
+          "日历",
+          "Calendar"
+        ],
+        "bundleIds": [
+          "com.apple.iCal"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到日视图",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+1"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘1；整份回放还没在真机上跑"
+    },
+    {
+      "id": "calendar.week",
+      "app": {
+        "names": [
+          "日历",
+          "Calendar"
+        ],
+        "bundleIds": [
+          "com.apple.iCal"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到周视图",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+2"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘2；整份回放还没在真机上跑"
+    },
+    {
+      "id": "calendar.month",
+      "app": {
+        "names": [
+          "日历",
+          "Calendar"
+        ],
+        "bundleIds": [
+          "com.apple.iCal"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到月视图",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+3"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘3；整份回放还没在真机上跑"
+    },
+    {
+      "id": "calendar.year",
+      "app": {
+        "names": [
+          "日历",
+          "Calendar"
+        ],
+        "bundleIds": [
+          "com.apple.iCal"
+        ]
+      },
+      "platform": "macos",
+      "task": "切到年视图",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+4"
+      ],
+      "notes": [],
+      "verified": "系统或应用自带的快捷键，还没在真机上回放过"
+    },
+    {
+      "id": "calendar.today",
+      "app": {
+        "names": [
+          "日历",
+          "Calendar"
+        ],
+        "bundleIds": [
+          "com.apple.iCal"
+        ]
+      },
+      "platform": "macos",
+      "task": "回到今天",
+      "params": [],
+      "play": true,
+      "commands": [
+        "key cmd+t"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：⌘T；整份回放还没在真机上跑"
+    },
+    {
+      "id": "freeform.new-board",
+      "app": {
+        "names": [
+          "无边记",
+          "Freeform"
+        ],
+        "bundleIds": [
+          "com.apple.freeform"
+        ]
+      },
+      "platform": "macos",
+      "task": "新建一个看板（画布、画板）",
+      "params": [],
+      "play": true,
+      "commands": [
+        "click 新建看板"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：点「新建看板」；整份回放还没在真机上跑"
+    },
+    {
+      "id": "freeform.draw",
+      "app": {
+        "names": [
+          "无边记",
+          "Freeform"
+        ],
+        "bundleIds": [
+          "com.apple.freeform"
+        ]
+      },
+      "platform": "macos",
+      "task": "打开绘图工具，准备画画",
+      "params": [],
+      "play": true,
+      "commands": [
+        "check 绘图工具"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：点「绘图工具」；整份回放还没在真机上跑"
+    },
+    {
+      "id": "freeform.select",
+      "app": {
+        "names": [
+          "无边记",
+          "Freeform"
+        ],
+        "bundleIds": [
+          "com.apple.freeform"
+        ]
+      },
+      "platform": "macos",
+      "task": "换回选择工具（不画了，选东西）",
+      "params": [],
+      "play": true,
+      "commands": [
+        "click 选择工具"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：点「选择工具」；整份回放还没在真机上跑"
+    },
+    {
+      "id": "freeform.pen-kind",
+      "app": {
+        "names": [
+          "无边记",
+          "Freeform"
+        ],
+        "bundleIds": [
+          "com.apple.freeform"
+        ]
+      },
+      "platform": "macos",
+      "task": "把画笔换成{笔}",
+      "params": [
+        "笔"
+      ],
+      "choices": {
+        "笔": [
+          "笔",
+          "单线笔",
+          "马克笔",
+          "铅笔",
+          "蜡笔",
+          "钢笔",
+          "芦苇笔",
+          "水彩笔",
+          "橡皮擦"
+        ]
+      },
+      "play": true,
+      "commands": [
+        "check 绘图工具",
+        "click 选取绘图工具",
+        "wait 单线笔 3s",
+        "check {笔}"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：打开画笔弹层，名字照弹层里的原文；整份回放还没在真机上跑"
+    },
+    {
+      "id": "freeform.pen-width",
+      "app": {
+        "names": [
+          "无边记",
+          "Freeform"
+        ],
+        "bundleIds": [
+          "com.apple.freeform"
+        ]
+      },
+      "platform": "macos",
+      "task": "把画笔的粗细调成{粗细}",
+      "params": [
+        "粗细"
+      ],
+      "choices": {
+        "粗细": [
+          "超细",
+          "细",
+          "中等",
+          "粗",
+          "超粗"
+        ]
+      },
+      "play": true,
+      "commands": [
+        "check 绘图工具",
+        "click 选取绘图工具",
+        "wait 单线笔 3s",
+        "click {粗细}"
+      ],
+      "notes": [],
+      "verified": "会话记录里走通过：打开画笔弹层，名字照弹层里的原文；整份回放还没在真机上跑"
+    },
+    {
+      "id": "wechat.next-unread",
+      "app": {
+        "names": [
+          "微信",
+          "WeChat"
+        ],
+        "bundleIds": [
+          "com.tencent.xinWeChat"
+        ]
+      },
+      "platform": "macos",
+      "task": "在会话列表里定位到（找到、跳到）有新消息、未读的会话；话里要说到未读或新消息，只说回到消息页不算，把未读点掉、清掉、标成已读也不算",
+      "params": [],
+      "play": true,
+      "commands": [
+        "doubleclick 微信"
+      ],
+      "notes": [],
+      "verified": "用户 2026-12-22 说的用法；按钮名字照会话记录里的界面，还没在真机上回放过"
+    },
+    {
+      "id": "feishu.next-unread",
+      "app": {
+        "names": [
+          "飞书",
+          "Lark",
+          "Feishu"
+        ],
+        "bundleIds": [
+          "com.bytedance.macos.feishu"
+        ]
+      },
+      "platform": "macos",
+      "task": "在会话列表里定位到（找到、跳到）有新消息、未读的会话；话里要说到未读或新消息，只说回到消息页不算，把未读点掉、清掉、标成已读也不算",
+      "params": [],
+      "play": true,
+      "commands": [
+        "doubleclick 消息"
+      ],
+      "notes": [],
+      "verified": "用户 2026-12-22 说的用法；按钮名字照会话记录里的界面，还没在真机上回放过"
+    }
+  ]
+}

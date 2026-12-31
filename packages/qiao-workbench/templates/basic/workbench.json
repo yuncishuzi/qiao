@@ -1,0 +1,13 @@
+{
+  "id": "__ID__",
+  "label": "__LABEL__",
+  "icon": "lucide:app-window",
+  "folder": "__LABEL__",
+  "hints": [],
+  "pitch": "在右边和你一起做",
+  "version": "0.1.0",
+  "framework": 1,
+  "ui": "ui/index.html",
+  "files": [],
+  "requires": []
+}

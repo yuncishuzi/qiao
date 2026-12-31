@@ -1,0 +1,31 @@
+{
+  "id": "todo",
+  "label": "待办清单",
+  "folder": "待办",
+  "project": false,
+  "icon": "lucide:list-checks",
+  "pitch": "记待办，排今天做什么",
+  "hints": [],
+  "ui": "ui/index.html",
+  "files": ["todo.json"],
+  "notes": [
+    "没做完的在 todo.json（lists[]、items[]），做完的按月归档在 done/YYYY-MM.json，格式和规则见本工作台的 SKILL.md。",
+    "加待办用 todo_add_item，标记做完用 todo_complete_item（会归档，重复的会生成下一条）；改标题、日期、子任务等直接改 todo.json。",
+    "收到 plan（帮我排今天）时读 todo.json，按截止日、优先级和附带的要求给出今天的顺序，回复里说明；用户同意了再改文件。",
+    "收到 breakdown（拆成小步）时，给那条待办的 subtasks 写 3–7 个具体的小步骤。"
+  ],
+  "actions": {
+    "plan": { "label": "帮我排今天", "confirm": "none", "args": { "day": "string?", "note": "text?" } },
+    "breakdown": { "label": "拆成小步", "confirm": "none", "args": { "id": "string" } }
+  },
+  "tools": {
+    "add_item": {
+      "description": "加一条待办（自动生成 id、时间，校验日期和优先级），回新待办的 id。list 写清单名或 id（没有就新建），due 写 YYYY-MM-DD，priority 是 高/中/低，repeat 是 每天/每周/每月。要加待办时用它，不要自己往 todo.json 里加。",
+      "args": { "title": "string", "list": "string?", "due": "string?", "priority": "string?", "tags": "string[]?", "note": "string?", "repeat": "string?" }
+    },
+    "complete_item": {
+      "description": "把一条待办标成做完：从 todo.json 移到 done/YYYY-MM.json 归档；重复的待办会按规则生成下一条。要标记做完时用它，不要自己挪。",
+      "args": { "id": "string" }
+    }
+  }
+}

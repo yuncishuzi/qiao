@@ -1,0 +1,30 @@
+{
+  "name": "dsh-qiao-account",
+  "version": "0.1.0",
+  "description": "侧栏的设置按钮，和外壳状态（更新、开机启动、界面大小、意外退出记录）的本机接口。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

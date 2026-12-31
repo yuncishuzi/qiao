@@ -1,0 +1,28 @@
+{
+  "name": "dsh-qiao-browser",
+  "version": "0.1.0",
+  "description": "右侧栏的「浏览器」标签：网页由 Qiao 在 macOS 上放的原生 WKWebView 显示，不受网站禁止嵌入的限制。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

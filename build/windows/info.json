@@ -1,0 +1,19 @@
+{
+	"fixed": {
+		"file_version": "0.2.16",
+		"product_version": "0.2.16"
+	},
+	"info": {
+		"0000": {
+			"FileVersion": "0.2.16",
+			"ProductVersion": "0.2.16",
+			"CompanyName": "Qiao contributors",
+			"FileDescription": "Qiao",
+			"InternalName": "qiao",
+			"OriginalFilename": "qiao.exe",
+			"LegalCopyright": "© 2026 Qiao contributors",
+			"ProductName": "Qiao",
+			"Comments": "Qiao desktop client"
+		}
+	}
+}

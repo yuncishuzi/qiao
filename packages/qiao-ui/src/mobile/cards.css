@@ -1,0 +1,542 @@
+/*
+ * qiao-ui 移动端：方向稿里的五种卡（mobile/cards.js）。颜色只读 --qu-*，尺寸读 --qum-*，字号只用 --qum-fs-* 七档。
+ */
+
+/* ---------------- 共用：卡、卡里的按钮、出错一行 ---------------- */
+.qum-xcard {
+  min-width: 0;
+  padding: 12px 14px;
+  border: var(--qum-edge) solid var(--qu-border);
+  border-radius: var(--qum-r-card);
+  background: var(--qu-surface);
+  color: var(--qu-fg);
+  text-align: left;
+}
+.qum-xcard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+/* 卡里的按钮 36 高、12 圆角、正文字号（和页面级按钮、顶栏按钮一样大） */
+.qum-xcard-btn.qum-btn {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--qum-r-btn);
+  font-size: var(--qum-fs-body);
+  font-weight: 500;
+}
+/* secondary：选项钮（透明 + 细边）；ghost：次要动作（浅灰底、正文色） */
+.qum-xcard-btn.qum-btn[data-variant="secondary"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--qum-hair) var(--qu-border-strong);
+  color: var(--qu-fg);
+}
+.qum-xcard-btn.qum-btn[data-variant="ghost"] {
+  background: var(--qu-fill);
+  color: var(--qu-fg);
+}
+.qum-xcard-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: var(--qum-fs-cap);
+  line-height: 1.4;
+  color: var(--qu-danger-text);
+}
+.qum-xcard-error svg {
+  flex: none;
+}
+
+/* ---------------- PendingCard ---------------- */
+.qum-pending {
+  min-width: 0;
+}
+.qum-pending-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  margin-bottom: 6px;
+}
+.qum-pending-title {
+  margin: 0;
+  font-size: var(--qum-fs-title);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.qum-pending-count {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--qu-fill);
+  color: var(--qu-muted);
+  font-size: var(--qum-fs-badge);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qum-pending-all {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 32px;
+  margin: 0 -8px 0 auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--qum-r-sm);
+  background: transparent;
+  color: var(--qu-primary);
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-pending-all:active {
+  background: var(--qu-press);
+}
+.qum-pending-box {
+  padding: 0;
+  overflow: hidden;
+}
+.qum-pending-item {
+  padding: 12px 14px;
+}
+.qum-pending-item + .qum-pending-item {
+  border-top: var(--qum-hair) solid var(--qu-border);
+}
+.qum-pending-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.qum-pending-text {
+  flex: 1;
+  min-width: 0;
+}
+.qum-pending-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--qum-fs-title);
+  line-height: 1.3;
+  font-weight: 600;
+}
+.qum-pending-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qum-pending-kind {
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--qu-fill);
+  color: var(--qu-muted);
+  font-size: var(--qum-fs-badge);
+  font-weight: 500;
+  line-height: 20px;
+}
+.qum-pending-copy {
+  margin: 3px 0 0;
+  font-size: var(--qum-fs-body);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.qum-pending-consequence {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--qum-fs-cap);
+  color: var(--qu-muted);
+}
+.qum-pending-consequence[data-inline] {
+  display: inline;
+  margin: 0 0 0 5px;
+}
+/* 做完：收成一行（小头像、名字、结果、完成点），淡入 */
+.qum-pending-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  min-width: 0;
+  font-size: var(--qum-fs-body);
+  animation: qum-xcard-in 220ms ease-out both;
+}
+.qum-pending-done-name {
+  flex: none;
+  font-weight: 600;
+}
+.qum-pending-done-result {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--qu-muted);
+}
+.qum-pending-item[data-state="done"] {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+@keyframes qum-xcard-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+/* ---------------- ComputerBar ---------------- */
+.qum-computer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 4px 0 12px;
+  border-radius: var(--qum-r-btn);
+  background: var(--qu-surface-2);
+  color: var(--qu-fg);
+}
+.qum-computer-icon {
+  flex: none;
+  display: flex;
+  color: var(--qu-muted);
+}
+.qum-computer-name {
+  min-width: 0;
+  font-size: var(--qum-fs-body);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-computer-state {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-muted);
+  white-space: nowrap;
+}
+.qum-computer-spin {
+  display: flex;
+}
+.qum-computer-act {
+  appearance: none;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--qum-r-sm);
+  background: transparent;
+  color: var(--qu-primary);
+  font: inherit;
+  font-size: var(--qum-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-computer-act:active {
+  background: var(--qu-press);
+}
+
+/* ---------------- ConfirmCard ---------------- */
+.qum-confirm {
+  padding: 13px 14px 14px;
+}
+.qum-confirm-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--qum-fs-cap);
+  line-height: 1.2;
+  color: var(--qu-muted);
+}
+.qum-confirm-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--qu-selected);
+  color: var(--qu-primary);
+}
+.qum-confirm-title {
+  margin: 7px 0 0;
+  font-size: var(--qum-fs-title);
+  line-height: 1.35;
+  font-weight: 600;
+}
+.qum-confirm-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 9px 0 0;
+}
+.qum-confirm-field {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--qum-fs-cap);
+  line-height: 1.45;
+}
+.qum-confirm-field dt {
+  flex: none;
+  width: 44px;
+  color: var(--qu-subtle);
+}
+.qum-confirm-field dd {
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-confirm .qum-xcard-actions {
+  margin-top: 11px;
+}
+.qum-confirm-result {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 11px;
+  font-size: var(--qum-fs-body);
+  font-weight: 500;
+  color: var(--qu-ok-text);
+  animation: qum-xcard-in 220ms ease-out both;
+}
+.qum-confirm-result[data-cancelled] {
+  color: var(--qu-muted);
+}
+
+/* ---------------- HandoffCard ---------------- */
+button.qum-handoff {
+  appearance: none;
+  display: block;
+  width: 100%;
+  font: inherit;
+  cursor: pointer;
+}
+.qum-handoff-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.qum-handoff-id {
+  flex: 1;
+  min-width: 0;
+}
+.qum-handoff-id strong {
+  display: block;
+  font-size: var(--qum-fs-body);
+  line-height: 1.25;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-handoff-id small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: var(--qum-fs-cap);
+  line-height: 1.2;
+  color: var(--qu-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.qum-handoff-id small svg {
+  flex: none;
+}
+/* 进度环 34：主色扇形 + 中间一块卡底色（只给进度用的圆） */
+.qum-handoff-ring {
+  --qum-p: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: conic-gradient(var(--qu-primary) calc(var(--qum-p) * 1%), var(--qu-fill) 0);
+}
+.qum-handoff-ring::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--qu-surface);
+}
+.qum-handoff[data-state="failed"] .qum-handoff-ring {
+  background: conic-gradient(var(--qu-danger) calc(var(--qum-p) * 1%), var(--qu-fill) 0);
+}
+.qum-handoff-state {
+  margin-right: 4px;
+}
+.qum-handoff-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 10px;
+  font-size: var(--qum-fs-sub);
+  line-height: 1.35;
+}
+.qum-handoff-step span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-handoff-step em {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--qu-fill);
+  color: var(--qu-primary);
+  font-size: var(--qum-fs-badge);
+  font-style: normal;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.qum-handoff-bar {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--qu-fill);
+}
+.qum-handoff-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--qu-primary);
+  transition: width 320ms ease-out;
+}
+.qum-handoff[data-state="done"] .qum-handoff-bar > i {
+  background: var(--qu-ok);
+}
+.qum-handoff[data-state="failed"] .qum-handoff-bar > i {
+  background: var(--qu-danger);
+}
+
+/* ---------------- PushCard ---------------- */
+.qum-push {
+  padding: 11px 13px 12px;
+}
+.qum-push-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 20px;
+  font-size: var(--qum-fs-cap);
+  line-height: 1.2;
+  color: var(--qu-subtle);
+}
+button.qum-push-head {
+  appearance: none;
+  margin: -4px 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--qum-fs-cap);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-push-head strong {
+  font-weight: 600;
+  color: var(--qu-fg);
+}
+.qum-push-head time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.qum-push-chev {
+  flex: none;
+}
+.qum-push-head time + .qum-push-chev {
+  margin-left: 4px;
+}
+.qum-push-head strong + .qum-push-chev {
+  margin-left: auto;
+}
+.qum-push-body {
+  margin-top: 7px;
+  font-size: var(--qum-fs-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+/* 收起：只留头一行 + 正文第一行 */
+.qum-push[data-collapsed] .qum-push-body {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--qu-muted);
+}
+.qum-push-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 7px 0 0 -6px;
+}
+.qum-push-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--qum-r-sm);
+  background: transparent;
+  color: var(--qu-muted);
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 160ms, color 160ms;
+}
+.qum-push-btn:active {
+  background: var(--qu-press);
+}
+.qum-push-btn[aria-pressed="true"] {
+  color: var(--qu-primary);
+  font-weight: 500;
+}
+.qum-push-note {
+  padding: 0 4px;
+  color: var(--qu-muted);
+  font-size: var(--qum-fs-body);
+}
+.qum-push-btn:focus-visible,
+.qum-pending-all:focus-visible,
+.qum-computer-act:focus-visible,
+button.qum-push-head:focus-visible,
+button.qum-handoff:focus-visible {
+  outline: 2px solid var(--qu-primary);
+  outline-offset: 2px;
+}

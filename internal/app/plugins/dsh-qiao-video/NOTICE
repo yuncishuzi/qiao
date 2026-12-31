@@ -1,0 +1,17 @@
+dsh-qiao-video
+Copyright 2026 iyunci
+
+本插件的画面与台词部分（src/ 下除 sensevoice/、tool-defs.js 以外的文件，以及 test/ 下对应的测试）
+移植自 dsh-video-storyboard 0.6.7（commit 11d8b8f）：
+
+  dsh-video-storyboard
+  Copyright 2026 SAOS-3624
+  https://github.com/SAOS-3624/dsh-video-storyboard
+  Licensed under the Apache License, Version 2.0（全文见 LICENSE）
+
+这些文件已为 Qiao 修改：去掉了 OpenAI 兼容 HTTP 语音转写、本地 ASR 服务托管、硬字幕 OCR、
+B 站播放时间、命令行和设置页；转写改为本地 SenseVoice；配置、缓存和下载目录改到 Qiao 的数据目录；
+工具改为直接给出 dsh ToolDefinition。改过的文件在文件头注明来源。上游原始 NOTICE 见 NOTICE.storyboard。
+2026-11-04 起由 Qiao 自行维护，不再同步上游。
+
+第三方组件见 THIRD_PARTY_NOTICES.md。

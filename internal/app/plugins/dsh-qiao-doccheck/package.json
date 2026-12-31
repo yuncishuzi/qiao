@@ -1,0 +1,14 @@
+{
+  "name": "dsh-qiao-doccheck",
+  "version": "0.1.0",
+  "description": "Agent 交 Word / PowerPoint 文件前，宿主跑一遍确定性检查（能打开、空白页、标题层级、占位符、图片、越界、字体）；不过关让模型改一次，再查一次就停。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  }
+}

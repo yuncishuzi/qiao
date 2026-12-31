@@ -1,0 +1,7 @@
+{
+  "columns": [
+    { "id": "todo", "title": "要做", "cards": [] },
+    { "id": "doing", "title": "在做", "cards": [] },
+    { "id": "done", "title": "做完", "cards": [] }
+  ]
+}

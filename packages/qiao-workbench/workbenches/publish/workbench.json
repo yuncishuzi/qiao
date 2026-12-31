@@ -1,0 +1,164 @@
+{
+  "id": "publish",
+  "label": "自媒体分发",
+  "icon": "lucide:send",
+  "folder": "自媒体分发",
+  "hints": [
+    "自媒体",
+    "运营",
+    "分发",
+    "发布",
+    "博主",
+    "抖音",
+    "小红书",
+    "视频号",
+    "快手",
+    "B站"
+  ],
+  "pitch": "把成片和图文优化好，一次发到各个平台",
+  "version": "0.1.0",
+  "framework": 3,
+  "ui": "ui/index.html",
+  "files": [
+    "publish.json",
+    "covers/**",
+    "images/**"
+  ],
+  "toolGroups": [
+    "video"
+  ],
+  "actions": {
+    "optimize": {
+      "label": "优化",
+      "confirm": "none",
+      "args": {
+        "only": "string?"
+      }
+    },
+    "publish": {
+      "label": "发布",
+      "confirm": "outward",
+      "args": {
+        "platforms": "string[]",
+        "summary": "view?"
+      },
+      "grant": {
+        "arg": "platforms",
+        "file": "publish.json",
+        "omit": [
+          "status",
+          "note",
+          "url",
+          "publishedAt",
+          "optimize",
+          "log",
+          "accountName",
+          "runs"
+        ],
+        "hosts": {
+          "douyin": [
+            "creator.douyin.com"
+          ],
+          "xiaohongshu": [
+            "creator.xiaohongshu.com"
+          ],
+          "channels": [
+            "channels.weixin.qq.com"
+          ],
+          "kuaishou": [
+            "cp.kuaishou.com"
+          ],
+          "bilibili": [
+            "member.bilibili.com",
+            "t.bilibili.com"
+          ]
+        }
+      }
+    },
+    "retry": {
+      "label": "重试",
+      "confirm": "none",
+      "args": {
+        "platform": "string",
+        "account": "string?"
+      }
+    },
+    "login": {
+      "label": "登录账号",
+      "confirm": "none",
+      "args": {
+        "account": "string"
+      }
+    },
+    "check-accounts": {
+      "label": "检查账号",
+      "confirm": "none",
+      "args": {}
+    }
+  },
+  "notes": [
+    "工作台里点的按钮会以「〔自媒体分发〕动作」的消息发给你（优化 / 发布 / 重试），照 SKILL.md 里对应的一节做。",
+    "内容只认项目里的 publish.json：发布时从它读，不从聊天里抄；touched 里列的字段是用户改过的，除非用户让你重写，否则不动。",
+    "账号在工作台文件夹的 .shared/accounts.json（所有项目共用）；发布时用平台选好的账号对应的浏览器 profile，先核对昵称。"
+  ],
+  "requires": [],
+  "logins": {
+    "douyin": {
+      "check": "https://creator.douyin.com/creator-micro/content/upload",
+      "hosts": [
+        "creator.douyin.com"
+      ],
+      "loggedOutText": [
+        "扫码登录",
+        "验证码登录",
+        "密码登录"
+      ]
+    },
+    "xiaohongshu": {
+      "check": "https://creator.xiaohongshu.com/publish/publish",
+      "hosts": [
+        "creator.xiaohongshu.com"
+      ],
+      "loggedOutUrl": [
+        "/login"
+      ],
+      "loggedOutText": [
+        "短信登录"
+      ]
+    },
+    "channels": {
+      "check": "https://channels.weixin.qq.com/platform/post/create",
+      "hosts": [
+        "channels.weixin.qq.com"
+      ],
+      "loggedOutUrl": [
+        "login.html"
+      ],
+      "loggedOutText": [
+        "扫码登录"
+      ]
+    },
+    "kuaishou": {
+      "check": "https://cp.kuaishou.com/article/publish/video",
+      "hosts": [
+        "cp.kuaishou.com"
+      ],
+      "loggedOutUrl": [
+        "passport.kuaishou.com"
+      ],
+      "loggedOutText": [
+        "立即登录"
+      ]
+    },
+    "bilibili": {
+      "check": "https://member.bilibili.com/platform/upload/video/frame",
+      "hosts": [
+        "member.bilibili.com"
+      ],
+      "loggedOutUrl": [
+        "passport.bilibili.com",
+        "/login"
+      ]
+    }
+  }
+}

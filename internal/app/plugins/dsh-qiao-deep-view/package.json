@@ -1,0 +1,19 @@
+{
+  "name": "dsh-qiao-deep-view",
+  "version": "0.1.0",
+  "description": "Qiao 的 Bot 模式视图卡片：deep-view（github.com/Fei2411/deep-view，Apache-2.0）的 React 卡片，由 Bot 页面经插槽 qiao.bot.view 渲染。",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web"
+    }
+  }
+}

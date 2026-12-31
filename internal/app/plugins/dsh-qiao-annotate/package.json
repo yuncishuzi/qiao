@@ -1,0 +1,31 @@
+{
+  "name": "dsh-qiao-annotate",
+  "version": "0.1.0",
+  "description": "在右侧栏预览的文档上选中一处、写下意见，攒几条后一起发给 agent，agent 按标注的行号与原文修改文件。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-workspace-files",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1712 @@
+/*
+ * qiao-ui 移动端：导航（nav.js）。颜色只用 --qu-*，尺寸用 --qum-*。
+ */
+
+/* ---------------- 公共 ---------------- */
+.qum-nav-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.qum-nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--qu-danger);
+  color: var(--qu-on-danger);
+  font-size: var(--qum-fs-badge);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--qu-bg);
+}
+.qum-nav-badge[data-dot] {
+  min-width: 9px;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+}
+
+/* ---------------- Page ---------------- */
+.qum-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--qu-bg);
+}
+.qum-page-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.qum-page-main[data-end] {
+  --qum-float-bottom: var(--qum-safe-bottom);
+}
+.qum-page-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  --qum-sticky-top: 0px;
+}
+.qum-page-body > * {
+  flex: none;
+}
+.qum-page-body[data-scroll] {
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.qum-page-body[data-scroll]::-webkit-scrollbar {
+  display: none;
+}
+.qum-page-body:not([data-scroll]) > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+.qum-page[data-large] .qum-page-body {
+  --qum-sticky-top: calc(var(--qum-safe-top) + var(--qum-nav-h));
+}
+.qum-page-body[data-top] {
+  padding-top: var(--qum-safe-top);
+}
+.qum-page-body[data-end][data-scroll] {
+  padding-bottom: var(--qum-safe-bottom);
+}
+.qum-page-bottom {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  padding: 12px var(--qum-gap);
+  background: var(--qu-bg);
+  border-top: var(--qum-hair) solid var(--qu-border);
+}
+.qum-page-bottom > * {
+  flex: 1;
+  min-width: 0;
+}
+.qum-page-bottom[data-end] {
+  padding-bottom: calc(12px + var(--qum-safe-bottom));
+}
+
+/* ---------------- NavBar ---------------- */
+.qum-navbar {
+  flex: none;
+  position: relative;
+  z-index: 3;
+  padding-top: var(--qum-safe-top);
+  --qum-nav-fade: linear-gradient(var(--qu-bg) 10%, color-mix(in srgb, var(--qu-bg) 0%, transparent));
+}
+/* 顶栏不铺底色、没有细线（用户 12-04「顶栏背景都去掉，换成和助手聊天时顶部的渐变」）：滚开后栏下面挂一条
+   页面底色 → 透明的渐变（同聊天页头 .qum-navbar-float-fade），内容滚上去时淡进栏里。border 控制的就是它。 */
+.qum-navbar::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: var(--qum-nav-fade);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.qum-navbar[data-line]::after {
+  opacity: 1;
+}
+.qum-navbar[data-transparent] {
+  background: transparent;
+}
+.qum-navbar-bar {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  height: var(--qum-nav-h);
+  padding: 0 4px;
+}
+.qum-navbar-side {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.qum-navbar-side[data-side="right"] {
+  justify-content: flex-end;
+}
+.qum-navbar-title {
+  min-width: 0;
+  padding: 0 6px;
+  text-align: center;
+  transition: opacity 0.18s ease;
+}
+.qum-navbar-text {
+  font-size: var(--qum-fs-title);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-navbar-sub {
+  font-size: var(--qum-fs-badge);
+  color: var(--qu-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-navbar-btn,
+.qum-navbar-back {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--qum-touch);
+  height: var(--qum-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--qum-r-icon);
+  background: transparent;
+  color: var(--qu-fg);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-navbar-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.qum-navbar-btn .qum-nav-badge {
+  position: absolute;
+  top: 4px;
+  left: 24px;
+}
+.qum-navbar-btn .qum-nav-badge[data-dot] {
+  top: 9px;
+  left: 28px;
+}
+.qum-navbar-btn:disabled {
+  color: var(--qu-subtle);
+  cursor: default;
+}
+.qum-navbar-btn:active {
+  background: var(--qu-press);
+}
+/* 返回钮（NavButton secondary 圆钮）：外缘离屏幕左边 16（栏 4 + 这里 12），和右边那排圆钮对称 */
+.qum-navbar-side[data-side="left"] > .qum-navbar-back.qu-btn[data-variant] {
+  margin-left: 12px;
+}
+
+/* 大标题：外壳不占盒子，小标题栏吸顶（叠在大标题那行上面），大标题那行跟着内容滚 */
+.qum-navbar[data-large] {
+  display: contents;
+}
+.qum-navbar[data-large] > .qum-navbar-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: calc(var(--qum-safe-top) + var(--qum-nav-h));
+  padding-top: var(--qum-safe-top);
+  margin-bottom: calc(-1 * var(--qum-nav-h));
+  background-color: transparent;
+  transition: background-color 0.16s ease;
+  pointer-events: none;
+}
+/* 滚动区里的大标题（外壳 display: contents）：渐变挂在吸顶的小标题栏下面 */
+.qum-navbar[data-in-scroll]::after {
+  display: none;
+}
+.qum-navbar[data-in-scroll] > .qum-navbar-bar::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: var(--qum-nav-fade);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.qum-navbar[data-in-scroll][data-line] > .qum-navbar-bar::after {
+  opacity: 1;
+}
+.qum-navbar[data-large] > .qum-navbar-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--qum-safe-top);
+  background: var(--qu-bg);
+}
+.qum-navbar[data-large] .qum-navbar-side > * {
+  pointer-events: auto;
+}
+.qum-navbar[data-large] .qum-navbar-side {
+  transition: transform 0.2s ease;
+}
+.qum-navbar[data-large]:not([data-collapsed]) .qum-navbar-side {
+  transform: translateY(4px);
+}
+.qum-navbar[data-large]:not([data-collapsed]) .qum-navbar-title {
+  opacity: 0;
+}
+.qum-navbar[data-large][data-collapsed] > .qum-navbar-bar {
+  background-color: var(--qu-bg);
+  pointer-events: auto;
+}
+/* 顶部模式（Page scroll=false，或内容里登记了自己的滚动元素）：大标题行在顶部，收起时从 52 缩到 44、换成居中小标题 */
+.qum-navbar[data-head] {
+  padding-top: 0;
+  border-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  position: relative;
+  z-index: 3;
+}
+.qum-navbar[data-head] > .qum-navbar-large {
+  transition: min-height 0.2s var(--qum-ease-sheet);
+}
+.qum-navbar[data-head] .qum-navbar-large-title,
+.qum-navbar[data-head] .qum-navbar-large-sub {
+  transition: opacity 0.15s ease;
+}
+.qum-navbar[data-head][data-collapsed] > .qum-navbar-large {
+  min-height: var(--qum-nav-h);
+  max-height: var(--qum-nav-h);
+  overflow: hidden;
+}
+.qum-navbar[data-head][data-collapsed] .qum-navbar-large-title,
+.qum-navbar[data-head][data-collapsed] .qum-navbar-large-sub {
+  opacity: 0;
+}
+/* 不在 Page 滚动区里（单独用）：标题栏不吸顶也不收起，直接显示大标题 */
+.qum-navbar[data-large]:not([data-in-scroll]) > .qum-navbar-bar {
+  position: relative;
+  z-index: 1;
+}
+.qum-navbar-large {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--qum-nav-h-large);
+  padding: 0 calc(8px + var(--qum-touch) * var(--qum-nav-right, 0)) 0 var(--qum-gap);
+  background: var(--qu-bg);
+}
+.qum-navbar[data-large]:not([data-in-scroll]) > .qum-navbar-large {
+  flex: none;
+}
+.qum-navbar-large-title {
+  margin: 0;
+  font-size: var(--qum-fs-title-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-navbar-large-sub {
+  margin-top: 1px;
+  padding-bottom: 6px;
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-muted);
+}
+
+/* 文字钮（NavBar.Button text）：圆角矩形，主色字；可带前置图标 / 头像、尾部小箭头 */
+.qum-navbar-btn[data-text] {
+  gap: 6px;
+  max-width: 60vw;
+  padding: 0 10px;
+  border-radius: var(--qum-r-btn);
+  color: var(--qu-primary);
+  font-size: var(--qum-fs-body);
+  font-weight: 500;
+}
+.qum-navbar-btn[data-text] svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.qum-navbar-btn[data-text] .qum-navbar-btn-chev {
+  width: 16px;
+  height: 16px;
+  margin: 0 -2px 0 -2px;
+  opacity: 0.7;
+}
+.qum-navbar-btn-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qum-navbar-btn-avatar {
+  flex: none;
+  display: flex;
+}
+.qum-navbar-btn[data-tone="neutral"] {
+  color: var(--qu-fg);
+}
+.qum-navbar-btn[data-tone="warn"] {
+  color: var(--qu-warn);
+}
+.qum-navbar-btn[data-tone="danger"] {
+  color: var(--qu-danger-text);
+}
+.qum-navbar-btn[data-fill] {
+  height: 36px;
+  margin: 0 4px;
+  padding: 0 12px 0 10px;
+  background: var(--qu-fill);
+  font-size: var(--qum-fs-sub);
+}
+.qum-navbar-btn[data-text]:disabled {
+  color: var(--qu-subtle);
+  background: none;
+}
+/* visible 控制的进出场：弹出 / 缩小淡出 */
+.qum-navbar-btn[data-anim][data-state="open"] {
+  animation: qum-navbtn-in 320ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.qum-navbar-btn[data-anim][data-state="closed"] {
+  animation: qum-navbtn-out 200ms ease both;
+  pointer-events: none;
+}
+@keyframes qum-navbtn-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes qum-navbtn-out {
+  to {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* variant="secondary"：就是桌面库的 .qu-btn secondary（底色、阴影、按下都用它的），这里只定尺寸：36 高，
+   图标钮 36 × 36 圆形、图标 20；文字钮是胶囊（同顶栏的圆钮、标题胶囊一家，用户 12-04），左右 14，前置图标 18、尾部箭头 16；
+   点按区 ::before 扩到 44；角标贴右上角 */
+.qum-navbar-btn.qu-btn[data-variant] {
+  min-width: 36px;
+  height: 36px;
+  margin: 0 4px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: var(--qum-fs-body);
+}
+.qum-navbar-btn.qu-btn[data-variant][data-text] {
+  gap: 6px;
+}
+.qum-navbar-btn.qu-btn[data-variant][data-text][data-lead] {
+  padding-left: 10px;
+}
+.qum-navbar-btn.qu-btn[data-variant][data-text] svg {
+  width: 18px;
+  height: 18px;
+}
+.qum-navbar-btn.qu-btn[data-variant][data-text] .qum-navbar-btn-chev {
+  width: 16px;
+  height: 16px;
+}
+/* 只有图标的顶栏钮是圆形（手机方案 B）；带字的还是圆角矩形 */
+.qum-navbar-btn.qu-btn[data-variant][data-icon-only] {
+  border-radius: var(--qum-r-icon);
+}
+.qum-navbar-btn.qu-btn[data-variant][data-icon-only] {
+  width: 36px;
+  padding: 0;
+}
+.qum-navbar-btn.qu-btn[data-variant] svg {
+  width: 20px;
+  height: 20px;
+}
+.qum-navbar-btn.qu-btn[data-variant]:not([data-tone]) {
+  color: var(--qu-fg);
+}
+.qum-navbar-btn.qu-btn[data-variant]::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.qum-navbar-btn.qu-btn[data-variant] .qum-nav-badge {
+  top: -5px;
+  left: auto;
+  right: -5px;
+}
+.qum-navbar-btn.qu-btn[data-variant] .qum-nav-badge[data-dot] {
+  top: -2px;
+  left: auto;
+  right: -2px;
+}
+
+/* 可点的标题（titleIcon / onTitleClick）：图标 + 文字一颗按钮 */
+.qum-navbar-titlebtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  vertical-align: top;
+}
+button.qum-navbar-titlebtn {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button.qum-navbar-titlebtn:active {
+  opacity: 0.6;
+}
+.qum-navbar-titleicon {
+  flex: none;
+  display: flex;
+}
+.qum-navbar-titletext {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qum-navbar-large-btn {
+  justify-content: flex-start;
+}
+
+/* 聊天页头（NavBar variant="float"）：不占高度，浮在内容上；左右实色圆角方钮，正中头像 + 名字块 */
+.qum-page[data-float-nav] {
+  --qum-nav-float-h: calc(var(--qum-safe-top) + 92px);
+}
+.qum-page[data-float-nav] .qum-page-body[data-scroll] {
+  padding-top: var(--qum-nav-float-h);
+}
+.qum-navbar-float {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 0;
+  pointer-events: none;
+}
+.qum-navbar-float-fade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--qum-safe-top) + 28px);
+  background: linear-gradient(var(--qu-bg) 30%, color-mix(in srgb, var(--qu-bg) 0%, transparent));
+  /* 自己常驻一层：名字块里的字换的时候（qum-chip-swap 那 0.22s 字自己成一层），不会把渐变所在的层拆开重画，
+     渐变就不跟着闪（12-04 手机上 LayerTree 量到：不占层时一次换字渐变那层重建两次） */
+  will-change: transform;
+}
+.qum-navbar-float-side {
+  position: absolute;
+  top: calc(var(--qum-safe-top) + 6px);
+  display: flex;
+  gap: 8px;
+}
+.qum-navbar-float-side[data-side="left"] {
+  left: 12px;
+}
+.qum-navbar-float-side[data-side="right"] {
+  right: 12px;
+}
+.qum-navbar-float-side > * {
+  pointer-events: auto;
+}
+.qum-navbar-float .qum-navbar-btn:not(.qu-btn) {
+  min-width: 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--qum-r-icon);
+  background: var(--qu-surface);
+  box-shadow: var(--qum-shadow-float);
+  color: var(--qu-fg);
+}
+.qum-navbar-float .qum-navbar-btn[data-text] {
+  width: auto;
+  padding: 0 12px;
+}
+.qum-navbar-float .qum-navbar-btn svg {
+  width: 21px;
+  height: 21px;
+}
+.qum-navbar-float .qum-navbar-btn:not(.qu-btn):active {
+  background: var(--qu-surface);
+  background-image: linear-gradient(var(--qu-press), var(--qu-press));
+}
+.qum-navbar-float .qum-navbar-btn .qum-nav-badge {
+  top: -4px;
+  left: auto;
+  right: -4px;
+}
+.qum-navbar-float-center {
+  appearance: none;
+  position: absolute;
+  top: calc(var(--qum-safe-top) + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 128px);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+button.qum-navbar-float-center {
+  cursor: pointer;
+}
+.qum-navbar-float-avatar {
+  display: flex;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--qu-bg);
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+button.qum-navbar-float-center:active .qum-navbar-float-avatar {
+  transform: scale(0.92);
+}
+.qum-navbar-float-chip {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--qum-r-sm);
+  background: var(--qu-surface);
+  box-shadow: var(--qum-shadow-float);
+  /* 同 .qum-navbar-float-fade：常驻一层，换字时只动这块里面 */
+  will-change: transform;
+}
+.qum-navbar-float-chip > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: qum-chip-swap 0.22s ease;
+}
+.qum-navbar-float-chip b {
+  font-size: var(--qum-fs-sub);
+  font-weight: 600;
+  line-height: 18px;
+}
+.qum-navbar-float-status {
+  font-size: var(--qum-fs-sub);
+  line-height: 18px;
+  color: var(--qu-muted);
+}
+.qum-navbar-float-status > i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--qu-ind-ok);
+  vertical-align: 1px;
+}
+.qum-navbar-float-status[data-tone="busy"] > i {
+  background: var(--qu-primary);
+  animation: qum-dot-breathe 1.4s ease-in-out infinite;
+}
+.qum-navbar-float-status[data-tone="wait"] {
+  color: var(--qu-warn);
+}
+.qum-navbar-float-status[data-tone="wait"] > i {
+  background: var(--qu-ind-warn);
+}
+.qum-navbar-float-status[data-tone="offline"] > i {
+  background: var(--qu-subtle);
+}
+.qum-navbar-float-status[data-tone="danger"] {
+  color: var(--qu-danger-text);
+}
+.qum-navbar-float-status[data-tone="danger"] > i {
+  background: var(--qu-ind-danger);
+}
+@keyframes qum-chip-swap {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@keyframes qum-dot-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------------- TabBar ---------------- */
+.qum-tabbar {
+  flex: none;
+  position: relative;
+  z-index: 4;
+  display: flex;
+  padding-bottom: var(--qum-safe-bottom);
+  background: var(--qu-bg);
+  border-top: var(--qum-hair) solid var(--qu-border);
+}
+.qum-tabbar[hidden] {
+  display: none;
+}
+.qum-tabbar-item {
+  user-select: none;
+  -webkit-user-select: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: var(--qum-tab-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--qu-subtle);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-tabbar-item[aria-selected="true"] {
+  color: var(--qu-primary);
+}
+.qum-tabbar-item:disabled {
+  opacity: 0.5;
+}
+.qum-tabbar-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  transition: transform 0.12s ease;
+}
+.qum-tabbar-item:active .qum-tabbar-icon {
+  transform: scale(0.9);
+}
+.qum-tabbar-icon > svg {
+  width: 25px;
+  height: 25px;
+}
+.qum-tabbar-icon .qum-nav-badge {
+  position: absolute;
+  top: -3px;
+  left: 17px;
+}
+.qum-tabbar-icon .qum-nav-badge[data-dot] {
+  top: 0;
+  left: 21px;
+}
+.qum-tabbar-label {
+  max-width: 100%;
+  font-size: var(--qum-fs-badge);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-tabbar-item[aria-selected="true"] .qum-tabbar-label {
+  font-weight: 600;
+}
+
+/* 浮着的胶囊（variant="float"）：离左右屏幕边 16、在底部安全区上面一点；实色 + 细边 + 柔和投影，只放图标；
+   选中底是一块浅灰胶囊滑块，铺满一格、四周留 6，换项时滑过去（用户 12-04）。仍然占版面（内容不从它下面滚过），键盘弹起照样藏。 */
+.qum-tabbar[data-variant="float"] {
+  --qum-tab-float-h: 52px; /* 用户 12-04「tab 栏有点高」：60 → 52 */
+  /* 上面不留边：和上面输入框（贴底那块自己留 8）的间距就是 8（用户 12-04「输入框和 tab 栏间距没那么大」） */
+  margin: 0 var(--qum-gap) max(8px, calc(var(--qum-safe-bottom) - 6px));
+  padding: 0;
+  border: var(--qum-hair) solid var(--qu-border);
+  border-radius: var(--qu-r-pill);
+  background: var(--qu-surface);
+  box-shadow: var(--qum-shadow-dock);
+  --qum-tabseg-r: 9999px;
+  --qum-tabseg-pad: 6px;
+}
+/* 胶囊里一条看不见的槽：四周 6，选中底是一块滑块（.qum-tabbar-thumb，同 segmented），铺满一格，换项时滑过去 */
+.qum-tabbar[data-variant="float"] .qum-tabbar-track {
+  height: var(--qum-tab-float-h);
+  background: none;
+}
+.qum-tabbar[data-variant="float"] .qum-tabbar-thumb {
+  background: var(--qu-selected); /* 主题色 10% 透明，跟着主题变（用户 12-04） */
+  box-shadow: none;
+}
+.qum-tabbar[data-variant="float"] .qum-tabbar-item {
+  position: relative;
+  height: 100%;
+  padding: 0;
+  color: var(--qu-subtle);
+  background: none;
+}
+.qum-tabbar[data-variant="float"] .qum-tabbar-item[aria-selected="true"] {
+  color: var(--qu-fg);
+}
+/* 图标 24（用户 12-04「图标可以稍微大一点」；plain 仍是 22） */
+.qum-tabbar[data-variant="float"] .qum-tabbar-icon {
+  width: 24px;
+  height: 24px;
+}
+.qum-tabbar[data-variant="float"] .qum-tabbar-icon > svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* 竖排（variant="rail"，Pad / 折叠屏展开时贴在左边）：一列只放图标，选中项后面一块主题色 10% 的胶囊底（同 float 的选中底），
+   没有自己的底色、外框；放在哪、多宽由外面定。 */
+.qum-tabbar[data-variant="rail"] {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.qum-tabbar[data-variant="rail"] .qum-tabbar-item {
+  flex: none;
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--qu-r-pill);
+  color: var(--qu-subtle);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.qum-tabbar[data-variant="rail"] .qum-tabbar-item[aria-selected="true"] {
+  color: var(--qu-fg);
+  background: var(--qu-selected);
+}
+.qum-tabbar[data-variant="rail"] .qum-tabbar-icon,
+.qum-tabbar[data-variant="rail"] .qum-tabbar-icon > svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* 标签栏底下一行小字（note）：居中灰色 11，标签栏不再自己让安全区，由这行让 */
+.qum-tabbar-wrap {
+  flex: none;
+  position: relative;
+  z-index: 4;
+  background: var(--qu-bg); /* 胶囊四周和小字那行铺页面底色，后面滚动的内容不透出来 */
+}
+.qum-tabbar-wrap[hidden] {
+  display: none;
+}
+.qum-tabbar[data-note] {
+  padding-bottom: 0;
+}
+.qum-tabbar[data-variant="float"][data-note] {
+  margin-bottom: 0;
+}
+.qum-tabbar-note {
+  /* 整行都在底部安全区上面：原来减 12px，安卓手势条和这行字挨得太近（用户 12-05） */
+  padding: 6px var(--qum-gap) max(6px, var(--qum-safe-bottom));
+  font-size: var(--qum-fs-badge);
+  line-height: 16px;
+  color: var(--qu-subtle);
+  opacity: 0.6; /* 再浅一些（用户 12-04「那句字体颜色可以浅一些」） */
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 一排图标（variant="plain"）：没有自己的底色、细线、外框，直接放在页面底色上；只放图标（22，用户 12-03「tab 图标有点大」），
+   选中的是实心深色（--qu-fg，用 activeIcon），没选中的是线条灰色（--qu-subtle）；选中项后面不垫底。仍占版面、键盘弹起照样藏。 */
+.qum-tabbar[data-variant="plain"] {
+  border-top: 0;
+  background: transparent;
+}
+.qum-tabbar[data-variant="plain"] .qum-tabbar-item {
+  height: var(--qum-tab-h-plain);
+  padding: 0;
+  color: var(--qu-subtle);
+}
+.qum-tabbar[data-variant="plain"] .qum-tabbar-item[aria-selected="true"] {
+  color: var(--qu-fg);
+}
+.qum-tabbar[data-variant="plain"] .qum-tabbar-icon,
+.qum-tabbar[data-variant="plain"] .qum-tabbar-icon > svg {
+  width: 22px;
+  height: 22px;
+}
+/* 图标下面写字（labels）：一行 50（--qum-tab-h），字 11、颜色跟图标（选中正文色，没选中灰），仍然没有底色、细线、外框 */
+.qum-tabbar[data-variant="plain"][data-labels] .qum-tabbar-item {
+  height: var(--qum-tab-h);
+  gap: 3px;
+}
+.qum-tabbar[data-variant="plain"][data-labels] .qum-tabbar-label {
+  color: inherit;
+}
+
+/* 分段器式（variant="segmented"，用户 12-03「底栏改成分段器效果，内有滑块」）：离左右 16 的一条灰底槽（--qu-fill，圆角 16，内边距 4，高 52），
+   选中项下面一块实色滑块（--qu-surface + --qu-shadow-raised，圆角和槽同心 = 16 − 4），换项时只动 transform 滑过去；
+   底下让出安全区再空 6。没有整条底色、细线。 */
+.qum-tabbar[data-variant="segmented"] {
+  --qum-tabseg-r: 9999px; /* 胶囊（用户 12-04：分段器做胶囊）；里面的滑块、项 = 这个 − 内边距，还是胶囊 */
+  --qum-tabseg-pad: 4px;
+  padding: 6px var(--qum-gap) calc(var(--qum-safe-bottom) + 6px);
+  border-top: 0;
+  background: transparent;
+}
+.qum-tabbar-track {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: var(--qum-tabseg-pad);
+  border-radius: var(--qum-tabseg-r);
+  background: color-mix(in srgb, var(--qu-primary) 10%, var(--qu-bg)); /* 主题色 10% 混底色（实色，内容从后面滚过不透字；用户 12-04） */
+}
+.qum-tabbar-thumb {
+  position: absolute;
+  top: var(--qum-tabseg-pad);
+  bottom: var(--qum-tabseg-pad);
+  left: 0;
+  z-index: -1;
+  border-radius: calc(var(--qum-tabseg-r) - var(--qum-tabseg-pad));
+  background: var(--qu-surface);
+  box-shadow: var(--qu-shadow-raised);
+  pointer-events: none;
+}
+/* 只动 transform（各段等宽），交给合成层播；减少动效时由 base.css 的全局规则缩到 1ms */
+.qum-tabbar-thumb[data-animate] {
+  transition: transform 280ms var(--qu-ease-spring);
+}
+.qum-tabbar[data-variant="segmented"] .qum-tabbar-item {
+  height: 100%;
+  gap: 2px;
+  padding: 0;
+  border-radius: calc(var(--qum-tabseg-r) - var(--qum-tabseg-pad));
+  color: var(--qu-subtle);
+  background: none;
+}
+.qum-tabbar[data-variant="segmented"] .qum-tabbar-item[aria-selected="true"] {
+  color: var(--qu-fg);
+}
+.qum-tabbar[data-variant="segmented"] .qum-tabbar-icon,
+.qum-tabbar[data-variant="segmented"] .qum-tabbar-icon > svg {
+  width: 20px;
+  height: 20px;
+}
+.qum-tabbar[data-variant="segmented"] .qum-tabbar-label {
+  color: inherit;
+}
+
+/* ---------------- Tabs ---------------- */
+.qum-tabs-head {
+  position: relative;
+  z-index: 2;
+  background: var(--qu-bg);
+  border-bottom: var(--qum-hair) solid var(--qu-border);
+}
+.qum-tabs-head[data-sticky] {
+  position: sticky;
+  top: var(--qum-sticky-top, 0px);
+}
+.qum-tabs-track {
+  position: relative;
+  display: flex;
+  height: 44px;
+  padding: 0 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.qum-tabs-track::-webkit-scrollbar {
+  display: none;
+}
+.qum-tab {
+  user-select: none;
+  -webkit-user-select: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--qum-touch);
+  height: 44px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--qu-muted);
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-tabs-track[data-stretch] .qum-tab {
+  flex: 1 0 auto;
+}
+.qum-tab[aria-selected="true"] {
+  color: var(--qu-fg);
+  font-weight: 600;
+}
+.qum-tab:active {
+  opacity: 0.6;
+}
+.qum-tab:disabled {
+  color: var(--qu-subtle);
+  opacity: 0.6;
+  cursor: default;
+}
+.qum-tab .qum-nav-badge {
+  box-shadow: none;
+}
+.qum-tabs-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--qu-fg);
+  clip-path: inset(0 11px);
+  pointer-events: none;
+}
+.qum-tabs-bar[data-animate] {
+  transition: transform 280ms var(--qu-ease-spring), width 280ms var(--qu-ease-spring);
+}
+.qum-tab[data-nobar]::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--qu-fg);
+}
+.qum-tabs-panes {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.qum-tabs-strip {
+  display: flex;
+  align-items: flex-start;
+  transition: transform 300ms var(--qum-ease-sheet);
+  will-change: transform;
+}
+.qum-tabs-strip > .qum-tabs-pane {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ---------------- Segmented ---------------- */
+.qum-seg {
+  position: relative;
+  display: inline-flex;
+  height: 36px;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--qu-r-pill);
+  background: color-mix(in srgb, var(--qu-primary) 10%, var(--qu-bg)); /* 轨道：主题色 10% 混底色，跟着主题变（用户 12-04） */
+  isolation: isolate;
+  vertical-align: middle;
+}
+.qum-seg[data-block] {
+  display: flex;
+}
+.qum-seg-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  z-index: -1;
+  border-radius: var(--qu-r-pill);
+  background: var(--qu-seg-thumb);
+  box-shadow: var(--qu-seg-thumb-shadow);
+  pointer-events: none;
+}
+.qum-seg-thumb[data-animate] {
+  transition: transform 280ms var(--qu-ease-spring), width 280ms var(--qu-ease-spring);
+}
+.qum-seg-item {
+  user-select: none;
+  -webkit-user-select: none;
+  appearance: none;
+  flex: 1;
+  min-width: var(--qum-touch);
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--qu-r-pill);
+  background: transparent;
+  color: var(--qu-muted);
+  font: inherit;
+  font-size: var(--qum-fs-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s;
+}
+.qum-seg-item svg {
+  width: 16px;
+  height: 16px;
+}
+.qum-seg-item[aria-checked="true"] {
+  color: var(--qu-fg);
+  font-weight: 600;
+  background: var(--qu-seg-thumb);
+  box-shadow: var(--qu-seg-thumb-shadow);
+}
+.qum-seg[data-thumb] .qum-seg-item[aria-checked="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+.qum-seg-item:not([aria-checked="true"]):active {
+  opacity: 0.6;
+}
+.qum-seg-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------------- Stack ---------------- */
+.qum-stack {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+.qum-stack-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--qu-bg);
+  will-change: transform;
+  overflow: hidden;
+}
+.qum-stack-page:focus {
+  outline: none;
+}
+.qum-stack-page > * {
+  flex: 1;
+  min-height: 0;
+}
+/* 盖住的页面变暗：遮罩色 × 0.25；左边缘拖动时 --qum-under-dim 跟手指从 1 变到 0 */
+.qum-stack-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--qu-scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s var(--qum-ease-sheet);
+}
+.qum-stack-page[data-phase="under"]::after,
+.qum-stack-page[data-phase="hidden"]::after {
+  opacity: calc(var(--qum-under-dim, 1) * 0.25);
+}
+.qum-stack-page[data-edge-drag] {
+  animation: none !important;
+}
+.qum-stack-page[data-edge-drag]::after {
+  transition: none;
+}
+.qum-stack-page[data-phase="enter"] {
+  animation: qum-nav-push-in 420ms var(--qum-ease-sheet) both;
+}
+.qum-stack-page[data-phase="under"] {
+  animation: qum-nav-push-under 420ms var(--qum-ease-sheet) both;
+}
+.qum-stack-page[data-phase="leave"] {
+  animation: qum-nav-pop-out 360ms var(--qum-ease-sheet) both;
+}
+.qum-stack-page[data-phase="back-in"] {
+  animation: qum-nav-pop-under 360ms var(--qum-ease-sheet) both;
+}
+/* 分栏（Stack split，Pad / 折叠屏展开）：根页面常驻左栏（宽 --qum-split-w），推进来的页面都在右栏里。
+   根页面不管处在哪个阶段都不动、不变暗；右栏里被盖住的页面原地不动（不往左挪 20%，不然会盖到左栏上）。
+   左栏选一项是「右栏换成这一页」：淡入（data-swap），不从右边滑进来。右栏空着时显示 .qum-stack-empty。 */
+.qum-stack[data-split] > .qum-stack-page[data-root] {
+  right: auto;
+  width: var(--qum-split-w, 320px);
+  /* inherit 不是 visible：外面整块藏起来（iOS 上切走的标签只靠 visibility: hidden 往下传）时根页面也跟着藏 */
+  visibility: inherit;
+  transform: none;
+  animation: none;
+  border-right: var(--qum-hair) solid var(--qu-border);
+}
+.qum-stack[data-split] > .qum-stack-page[data-root]::after {
+  opacity: 0;
+}
+.qum-stack[data-split] > .qum-stack-page:not([data-root]) {
+  left: var(--qum-split-w, 320px);
+}
+.qum-stack[data-split] > .qum-stack-page:not([data-root])[data-phase="under"],
+.qum-stack[data-split] > .qum-stack-page:not([data-root])[data-phase="back-in"] {
+  animation: none;
+}
+.qum-stack[data-split] > .qum-stack-page:not([data-root])[data-phase="hidden"] {
+  transform: none;
+}
+.qum-stack[data-split] > .qum-stack-page[data-swap] {
+  animation: qum-nav-swap-in 200ms var(--qum-ease-sheet) both;
+}
+.qum-stack-empty {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--qum-split-w, 320px);
+  display: grid;
+  place-items: center;
+  color: var(--qu-subtle);
+  background: var(--qu-bg);
+  pointer-events: none;
+}
+@keyframes qum-nav-swap-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 盖住的页面：看不见，并挪到屏幕外（左边缘拖动时 JS 先放回 -20%） */
+.qum-stack-page[data-phase="hidden"] {
+  visibility: hidden;
+  transform: translateX(calc(-100% - 240px));
+}
+@keyframes qum-nav-push-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes qum-nav-push-under {
+  from {
+    transform: var(--qum-from, none);
+  }
+  to {
+    transform: translateX(-20%);
+  }
+}
+@keyframes qum-nav-pop-out {
+  from {
+    transform: var(--qum-from, none);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes qum-nav-pop-under {
+  from {
+    transform: var(--qum-from, translateX(-20%));
+  }
+}
+
+/* ---------------- Breadcrumb ---------------- */
+.qum-crumbs {
+  min-width: 0;
+}
+.qum-crumbs-list {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 8px var(--qum-gap);
+  list-style: none;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+  font-size: var(--qum-fs-sub);
+}
+.qum-crumbs-list::-webkit-scrollbar {
+  display: none;
+}
+.qum-crumbs-item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.qum-crumbs-sep {
+  padding: 0 2px;
+  color: var(--qu-subtle);
+}
+.qum-crumbs-btn,
+.qum-crumbs-cur {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: var(--qum-r-sm);
+}
+.qum-crumbs-btn {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--qu-primary);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-crumbs-btn:active {
+  background: var(--qu-press);
+}
+.qum-crumbs-btn:disabled {
+  color: var(--qu-subtle);
+}
+.qum-crumbs-cur {
+  color: var(--qu-fg);
+  font-weight: 500;
+}
+.qum-crumbs-icon {
+  display: flex;
+}
+.qum-crumbs-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------------- Steps ---------------- */
+.qum-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+.qum-steps[data-direction="vertical"] {
+  flex-direction: column;
+}
+.qum-step {
+  position: relative;
+  min-width: 0;
+}
+/* 只管步骤条里的圆点（.qum-step-rail 里）：聊天的过程行（chat.css）也叫 .qum-step-mark，不限定的话 24px 圆底、描边会叠到它的勾上 */
+.qum-step-rail > .qum-step-mark {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--qum-fs-sub);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--qu-bg);
+  color: var(--qu-muted);
+  box-shadow: inset 0 0 0 1.5px var(--qu-control-border);
+}
+.qum-step[data-status="done"] .qum-step-mark {
+  background: color-mix(in srgb, var(--qu-primary) 12%, var(--qu-bg));
+  color: var(--qu-primary);
+  box-shadow: inset 0 0 0 1.5px var(--qu-primary);
+}
+.qum-step[data-status="current"] .qum-step-mark {
+  background: var(--qu-primary);
+  color: var(--qu-on-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--qu-primary) 16%, transparent);
+}
+.qum-step[data-status="error"] .qum-step-mark {
+  background: var(--qu-danger);
+  color: var(--qu-on-danger);
+  box-shadow: none;
+}
+.qum-step-rail {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.qum-step-title {
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-muted);
+  line-height: 20px;
+}
+.qum-step[data-status="current"] .qum-step-title,
+.qum-step[data-status="done"] .qum-step-title {
+  color: var(--qu-fg);
+}
+.qum-step[data-status="current"] .qum-step-title {
+  font-weight: 600;
+}
+.qum-step[data-status="error"] .qum-step-title {
+  color: var(--qu-danger-text);
+  font-weight: 600;
+}
+.qum-step-desc {
+  margin-top: 2px;
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-muted);
+  line-height: 1.4;
+}
+/* 横向：圆点一排、连线，文字在下面居中 */
+.qum-steps[data-direction="horizontal"] .qum-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 2px;
+}
+.qum-steps[data-direction="horizontal"] .qum-step-rail {
+  width: 100%;
+  justify-content: center;
+}
+.qum-steps[data-direction="horizontal"] .qum-step:not(:last-child) .qum-step-rail::after,
+.qum-steps[data-direction="horizontal"] .qum-step:not(:first-child) .qum-step-rail::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--qu-control-border);
+}
+.qum-steps[data-direction="horizontal"] .qum-step:not(:last-child) .qum-step-rail::after {
+  left: calc(50% + 18px);
+  right: -2px;
+}
+.qum-steps[data-direction="horizontal"] .qum-step:not(:first-child) .qum-step-rail::before {
+  left: -2px;
+  right: calc(50% + 18px);
+}
+.qum-steps[data-direction="horizontal"] .qum-step[data-status="done"] .qum-step-rail::after,
+.qum-steps[data-direction="horizontal"] .qum-step[data-status="done"] + .qum-step .qum-step-rail::before {
+  background: var(--qu-primary);
+}
+.qum-steps[data-direction="horizontal"] .qum-step-text {
+  margin-top: 8px;
+  max-width: 100%;
+}
+.qum-steps[data-direction="horizontal"] .qum-step-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 竖向：圆点在左、连线往下，文字在右 */
+.qum-steps[data-direction="vertical"] .qum-step {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 20px;
+}
+.qum-steps[data-direction="vertical"] .qum-step:last-child {
+  padding-bottom: 0;
+}
+.qum-steps[data-direction="vertical"] .qum-step-rail {
+  flex: none;
+  align-items: flex-start;
+}
+.qum-steps[data-direction="vertical"] .qum-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11.25px;
+  top: 30px;
+  bottom: 4px;
+  width: 1.5px;
+  background: var(--qu-control-border);
+}
+.qum-steps[data-direction="vertical"] .qum-step[data-status="done"]:not(:last-child)::before {
+  background: var(--qu-primary);
+}
+.qum-steps[data-direction="vertical"] .qum-step-text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+/* ---------------- IndexBar ---------------- */
+.qum-indexbar {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+.qum-indexbar-scroll {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  padding-bottom: var(--qum-safe-bottom);
+}
+.qum-indexbar-scroll::-webkit-scrollbar {
+  display: none;
+}
+.qum-index-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--qum-gap);
+  font-size: var(--qum-fs-sub);
+  font-weight: 600;
+  color: var(--qu-muted);
+  background: var(--qu-surface-2);
+}
+.qum-indexbar-side {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 2;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 44px;
+  padding: 6px 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.qum-indexbar-letter {
+  appearance: none;
+  width: 44px;
+  height: 17px;
+  padding: 0 0 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--qu-muted);
+  font: inherit;
+  font-size: var(--qum-fs-badge);
+  font-weight: 600;
+  line-height: 17px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-indexbar-letter[aria-current="true"] {
+  color: var(--qu-primary);
+}
+.qum-indexbar-pop {
+  position: absolute;
+  right: 52px;
+  z-index: 3;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--qu-primary);
+  color: var(--qu-on-primary);
+  font-size: var(--qum-fs-display);
+  font-weight: 700;
+  box-shadow: var(--qum-shadow-float);
+  pointer-events: none;
+  animation: qum-nav-pop 120ms ease-out both;
+}
+@keyframes qum-nav-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* ---------------- SideBar ---------------- */
+.qum-sidebar {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.qum-sidebar-nav {
+  flex: none;
+  width: 96px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: var(--qu-surface-2);
+  padding-bottom: var(--qum-safe-bottom);
+}
+.qum-sidebar-nav::-webkit-scrollbar {
+  display: none;
+}
+.qum-sidebar-item {
+  user-select: none;
+  -webkit-user-select: none;
+  appearance: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--qum-row);
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--qu-muted);
+  font: inherit;
+  font-size: var(--qum-fs-sub);
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qum-sidebar-item:active {
+  background: var(--qu-press);
+}
+.qum-sidebar-item[aria-selected="true"] {
+  background: var(--qu-bg);
+  color: var(--qu-fg);
+  font-weight: 600;
+}
+.qum-sidebar-item[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 0 2px 2px 0;
+  background: var(--qu-primary);
+}
+.qum-sidebar-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.qum-sidebar-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.qum-sidebar-label .qum-nav-badge {
+  box-shadow: none;
+  flex: none;
+}
+.qum-sidebar-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  padding-bottom: var(--qum-safe-bottom);
+}
+.qum-sidebar-content::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------------- BackTop ---------------- */
+.qum-backtop {
+  appearance: none;
+  position: absolute;
+  right: var(--qum-gap);
+  bottom: calc(var(--qum-gap) + var(--qum-float-bottom, 0px));
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qum-r-icon);
+  display: grid;
+  place-items: center;
+  background: var(--qu-surface);
+  color: var(--qu-fg);
+  box-shadow: var(--qum-shadow-float);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: qum-nav-float-in 200ms var(--qu-ease-spring) both;
+}
+.qum-backtop:active {
+  background-image: linear-gradient(var(--qu-press), var(--qu-press));
+}
+.qum-backtop[data-state="closed"] {
+  animation: qum-nav-float-out 160ms ease-in both;
+  pointer-events: none;
+}
+/* 居中：不用 transform（进出场动画在用），左右 0 + auto 边距 */
+.qum-backtop[data-align="center"] {
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  /* 聊天「跳到最新」（JumpToLatest）：小一号，36 见方（同输入框里的按钮），图标 18 */
+  width: 36px;
+  height: 36px;
+}
+.qum-backtop[data-align="center"] svg {
+  width: 18px;
+  height: 18px;
+}
+.qum-backtop-count {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.qum-backtop-count[data-dot] {
+  top: -3px;
+  left: auto;
+  right: -3px;
+  transform: none;
+}
+@keyframes qum-nav-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+@keyframes qum-nav-float-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+/* 老 WebView（安卓 Chrome 90–110）不认 color-mix：上面写了 color-mix 的声明里有 var()，解析时总算合法、盖掉前面的普通颜色，
+   到算值时才失效（变成初始值，底色没了）。所以普通颜色放在这里，只在不认 color-mix 时生效。mobile-shapes.test 管着：每条带 var() 的 color-mix 在这里都有同选择器同属性的一条。 */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .qum-navbar-float-fade {
+    background: linear-gradient(var(--qu-bg) 30%, transparent);
+  }
+  .qum-navbar {
+    --qum-nav-fade: linear-gradient(var(--qu-bg) 10%, transparent);
+  }
+  .qum-step[data-status="done"] .qum-step-mark {
+    background: var(--qu-fill);
+  }
+  .qum-step[data-status="current"] .qum-step-mark {
+    box-shadow: 0 0 0 4px var(--qu-fill);
+  }
+  .qum-tabbar-track {
+    background: var(--qu-fill);
+  }
+  .qum-seg {
+    background: var(--qu-fill);
+  }
+}

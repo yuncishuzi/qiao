@@ -1,0 +1,27 @@
+{
+  "name": "dsh-qiao-heatmap",
+  "version": "0.1.0",
+  "description": "会话热力图：新会话页的输入框下面，按天显示最近一年开了多少个会话（Agent 和 Bot 的都算）。开关在设置 → 通用。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qiao session deletion",
+    "description": "Adds Delete session to the workspace sidebar's session menu: permanently deletes the conversation and the subagent sessions it started."
+  }
+}

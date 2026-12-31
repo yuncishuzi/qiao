@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="system" data-qu-palette="cocoa">
+<head>
+<meta charset="utf-8" />
+<title>Qiao</title>
+<!--
+  欢迎窗（380×480 固定大小，window.go / welcome.go）：主窗口出现之前的一切都在这里——每次启动的「正在准备」、
+  补装组件、发现新版本、无法启动（插件）、出错。一页一个 section.page，换页时淡出淡入（welcome.js showPage）。
+-->
+<link rel="stylesheet" href="/tokens.css" />
+<link rel="stylesheet" href="/qiao-ui.css" />
+<link rel="stylesheet" href="/welcome.css" />
+</head>
+<body>
+  <!-- 以品牌为主：正在准备（来回走的进度条）、补装组件 / 更新（百分比）、出错（原因 + 重试） -->
+  <section class="page brand" id="p-brand" hidden>
+    <div class="brandblock"><i data-icon data-label="Qiao"></i><div class="headline"></div><div class="lines"></div></div>
+    <div id="status">
+      <div class="prog"><div class="qu-progress" data-size="sm" data-indeterminate id="bar"><div class="qu-progress-bar" id="fill"></div></div><div class="step" id="step"></div></div>
+      <div class="tail36"><button class="qu-link" data-tone="muted" id="diag-copy" type="button" hidden>复制诊断信息</button></div>
+    </div>
+    <div id="failure" hidden>
+      <div class="msg err" id="fail-msg" style="margin: 0 0 12px; max-height: 88px; overflow: auto"></div>
+      <button class="qu-btn" data-variant="primary" data-size="lg" data-block id="retry" type="button">重试</button>
+      <div class="where"><button class="qu-link" data-tone="primary" id="diag-copy2" type="button">复制诊断信息</button></div>
+    </div>
+  </section>
+
+  <!-- 发现新版本：中间是可滚动的更新内容 -->
+  <section class="page" id="p-offer" hidden>
+    <i data-icon data-label="Qiao"></i>
+    <div class="h" id="offer-title"></div>
+    <div class="sub" id="offer-sub" style="font-variant-numeric: tabular-nums"></div>
+    <div class="notes-box col" id="offer-notes" hidden></div>
+    <div class="spacer" id="offer-gap"></div>
+    <div style="height: 18px; flex: none"></div>
+    <button class="qu-btn" data-variant="primary" data-size="lg" data-block id="apply" type="button"></button>
+    <div class="where"><button class="qu-link" data-tone="primary" id="later" type="button"></button></div>
+  </section>
+
+  <!-- 无法启动：插件加载失败，勾选要禁用的再重启 -->
+  <section class="page" id="p-recover" hidden>
+    <i data-icon data-label="Qiao"></i>
+    <div class="h" id="rec-title"></div>
+    <div class="sub" id="rec-sub"></div>
+    <div class="spacer"></div>
+    <div class="qu-radio-cards plug" id="rec-items" role="group"></div>
+    <pre class="detail" id="error-detail" hidden></pre>
+    <div class="spacer"></div>
+    <div class="msg err" id="rec-msg" style="margin-bottom: 10px"></div>
+    <div class="col row"><button class="qu-btn" data-variant="primary" data-size="lg" id="rec-apply" type="button" style="flex: 1"></button><button class="qu-btn" data-variant="secondary" data-size="lg" id="rec-later" type="button"></button></div>
+    <div class="links"><button class="qu-link" data-tone="muted" id="view-error" type="button"></button></div>
+  </section>
+
+  <!-- 版本号：左下角淡淡一行（index 从 ?v= 读）；「发现新版本」页不显示 -->
+  <div class="cornerver" id="ver"></div>
+  <script type="module">
+    import { Events } from "/wails/runtime.js";
+    import { fillBrand, fillBrandCopy, mountCaption, setTheme, showPage, choiceCard, setCard, setProgress } from "/welcome.js";
+
+    const COPY = {
+      zh: {
+        min: "最小化", close: "关闭",
+        init: "正在初始化", starting: "正在准备", installing: "正在安装",
+        offerTitle: "发现新版本", apply: "立即更新", later: "稍后",
+        recoverTitle: "无法启动", recoverFail: "Qiao 插件加载失败", recoverSub: "有插件加载失败，勾选的会被禁用后重启",
+        disableRestart: "禁用并重启", restartOnly: "仅重启", viewError: "查看报错", hideError: "收起报错",
+        retry: "重试", diagCopy: "复制诊断信息", diagCopied: "已复制",
+      },
+      en: {
+        min: "Minimize", close: "Close",
+        init: "Starting", starting: "Getting ready", installing: "Installing",
+        offerTitle: "Update available", apply: "Update now", later: "Later",
+        recoverTitle: "Could not start", recoverFail: "Qiao failed to load plugins", recoverSub: "Some plugins failed to load. Checked ones are disabled, then Qiao restarts.",
+        disableRestart: "Disable and restart", restartOnly: "Restart only", viewError: "View error", hideError: "Hide error",
+        retry: "Retry", diagCopy: "Copy diagnostics", diagCopied: "Copied",
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const copy = () => COPY[document.documentElement.lang === "en" ? "en" : "zh"];
+    const emit = (name, data) => (data === undefined ? Events.Emit(name) : Events.Emit(name, data));
+    fillBrand();
+    if (params.get("v")) $("ver").textContent = "v" + params.get("v");
+
+    /** 页面现在是哪一步（Go 端 PrepProgress.stage）和最近一份进度。 */
+    let stage = "", last = {};
+
+    // ---------- 品牌页：正在准备 / 安装组件 / 更新 / 出错 ----------
+    // 复制诊断信息：出错时，或启动卡在同一步（没有新进度）一分钟以上时给出。
+    const DIAG_STUCK_MS = 60000;
+    let diagKey = "", diagSince = Date.now(), diagTimer = 0;
+    // 进度条只往前走：下载占一个组件的八成、安装占两成；下一个组件开始下载时才从头来。
+    let pctShown = -1, pctStage = "";
+    function updateDiag() {
+      const stuck = ["start", "download", "unpack", "update"].includes(stage) && Date.now() - diagSince >= DIAG_STUCK_MS;
+      $("diag-copy").hidden = !stuck;
+    }
+
+    function renderBrand(p) {
+      const c = copy();
+      const text = p.Message ?? p.message ?? "";
+      const bytes = Number(p.Bytes ?? p.bytes ?? 0), total = Number(p.Total ?? p.total ?? 0);
+      const err = stage === "error";
+      $("status").hidden = err;
+      $("failure").hidden = !err;
+      if (err) {
+        $("fail-msg").textContent = text;
+        $("retry").disabled = false;
+        return;
+      }
+      const key = stage + ":" + bytes + ":" + text;
+      if (key !== diagKey) { diagKey = key; diagSince = Date.now(); }
+      updateDiag();
+      const bar = $("bar"), step = $("step");
+      const frac = total > 0 ? Math.min(1, bytes / total) : -1;
+      if ((stage === "download" || stage === "unpack") && frac >= 0) {
+        let pct = stage === "download" ? frac * 80 : 80 + frac * 20;
+        // 新一段下载（下一个组件）从头来；其他情况不往回走。
+        if (stage === "download" && pctStage === "unpack") pctShown = -1;
+        pct = Math.max(pct, pctShown);
+        pctShown = pct;
+        pctStage = stage;
+        setProgress(bar, pct / 100);
+        step.textContent = `${c.installing} ${Math.floor(pct)}%`;
+        return;
+      }
+      pctShown = -1;
+      pctStage = "";
+      if (stage === "update" && frac >= 0) {
+        const pct = Math.round(frac * 100);
+        setProgress(bar, pct / 100);
+        // 后端的文案（如「正在更新运行时到 0.2.3…」）去掉末尾的省略号再接百分比。
+        step.textContent = (text ? text.replace(/[….]+$/u, "") : c.installing) + " " + pct + "%";
+        return;
+      }
+      setProgress(bar, null);
+      step.textContent = text || (stage === "start" ? c.starting : c.init);
+    }
+
+    // ---------- 发现新版本 ----------
+    function renderOffer(p) {
+      const c = copy();
+      const items = p.Items ?? p.items ?? [];
+      const text = p.Message ?? p.message ?? "";
+      $("offer-title").textContent = c.offerTitle;
+      // 一项且知道当前版本：「v0.1.83 → v0.1.84」；否则写后端的那句话。
+      const one = items.length === 1 ? items[0] : null;
+      const from = one ? one.From ?? one.from ?? "" : "";
+      const to = one ? one.Version ?? one.version ?? "" : "";
+      const arrow = from && to ? `v${from} → v${to}` : "";
+      $("offer-sub").textContent = arrow || text;
+      // 更新日志：宿主给了分好类的说明（[{type: "新增"|"优化"|"修复", items: [...]}]，当前版本到新版本之间）就按
+      // 新增 / 优化 / 修复分组画圆点列表；没有就只有上面那行版本，不画框。
+      const ORDER = ["新增", "优化", "修复", "New", "Improved", "Fixed"];
+      const raw = p.Notes ?? p.notes ?? p.ReleaseNotes ?? p.releaseNotes ?? [];
+      const groups = (Array.isArray(raw) ? raw : [])
+        .map((g) => ({ type: String(g?.type ?? g?.Type ?? ""), items: (g?.items ?? g?.Items ?? []).map(String).filter(Boolean) }))
+        .filter((g) => g.items.length)
+        .sort((x, y) => (ORDER.indexOf(x.type) + 1 || 99) - (ORDER.indexOf(y.type) + 1 || 99));
+      const box = $("offer-notes");
+      box.hidden = groups.length === 0;
+      $("offer-gap").hidden = groups.length > 0;
+      box.replaceChildren(...groups.flatMap((g) => {
+        const nodes = [];
+        if (g.type) {
+          const h = document.createElement("div");
+          h.className = "grp";
+          h.textContent = g.type;
+          nodes.push(h);
+        }
+        for (const item of g.items) {
+          const d = document.createElement("div");
+          d.className = "note";
+          d.textContent = item;
+          nodes.push(d);
+        }
+        return nodes;
+      }));
+      $("apply").textContent = p.Action ?? p.action ?? c.apply;
+      $("apply").disabled = false;
+      $("later").textContent = c.later;
+    }
+
+    // ---------- 无法启动 ----------
+    let recoverItems = [];
+    function renderRecover(p) {
+      const c = copy();
+      const text = p.Message ?? p.message ?? "";
+      recoverItems = p.Items ?? p.items ?? [];
+      const has = recoverItems.length > 0;
+      $("rec-title").textContent = c.recoverTitle;
+      $("rec-sub").textContent = has ? c.recoverSub : c.recoverFail;
+      // 禁用插件没成时后端把原因放在 message 里，这时多一行红字。
+      $("rec-msg").textContent = text && text !== c.recoverFail && text !== COPY.zh.recoverFail && text !== COPY.en.recoverFail ? text : "";
+      const box = $("rec-items");
+      const sorted = [...recoverItems].sort((a, b) => Number(Boolean(b.Selected ?? b.selected)) - Number(Boolean(a.Selected ?? a.selected)));
+      box.replaceChildren(...sorted.map((it) => {
+        const name = it.Name ?? it.name ?? "";
+        const card = choiceCard({ role: "checkbox", value: name, title: name, note: it.Version ?? it.version ?? "" });
+        setCard(card, Boolean(it.Selected ?? it.selected));
+        card.addEventListener("click", () => setCard(card, card.getAttribute("aria-checked") !== "true"));
+        return card;
+      }));
+      const detail = (p.Detail ?? p.detail ?? "").trim();
+      $("error-detail").textContent = detail;
+      $("error-detail").hidden = true;
+      box.hidden = !has;
+      $("view-error").hidden = !detail;
+      $("view-error").textContent = c.viewError;
+      $("rec-apply").hidden = !has;
+      $("rec-apply").textContent = p.Action ?? p.action ?? c.disableRestart;
+      $("rec-later").textContent = c.restartOnly;
+      // 没有可禁用的插件时只剩「仅重启」，当主按钮。
+      $("rec-later").dataset.variant = has ? "secondary" : "primary";
+      $("rec-later").style.flex = has ? "" : "1";
+    }
+    const selectedPlugins = () => [...$("rec-items").querySelectorAll('.qu-card[aria-checked="true"]')].map((el) => el.dataset.value).filter(Boolean);
+
+    // ---------- 总入口：Go 端每一份进度（qiao:prep）----------
+    function apply(p) {
+      const next = p.Stage ?? p.stage ?? "";
+      // dsh 起来了（主窗口接手，这个窗口藏起来留着）：收起还挂着的错误，诊断计时从头来，进度那行的字不动
+      // （等主窗口出来的这一会儿，字不往回跳）。不然下次再用这个窗口时，「正在准备」接着
+      // 几分钟前那次算，立刻露出「复制诊断信息」。恢复卡、更新卡上不理它：那两张卡等用户选。
+      if (next === "ready") {
+        if (stage === "recover" || stage === "offer") return;
+        if (stage === "error") last = {};
+        stage = next;
+        diagKey = next;
+        diagSince = Date.now();
+        $("diag-copy").hidden = true;
+        $("failure").hidden = true;
+        $("status").hidden = false;
+        return;
+      }
+      stage = next;
+      last = p;
+      if (next === "offer") {
+        renderOffer(p);
+        return showPage($("p-offer"));
+      }
+      if (next === "recover") {
+        renderRecover(p);
+        return showPage($("p-recover"));
+      }
+      renderBrand(p);
+      showPage($("p-brand"));
+    }
+
+    function setLocale(pref) {
+      const en = pref === "en";
+      document.documentElement.lang = en ? "en" : "zh-CN";
+      fillBrandCopy(en ? "en" : "zh");
+      const c = copy();
+      $("retry").textContent = c.retry;
+      $("diag-copy").textContent = c.diagCopy;
+      $("diag-copy2").textContent = c.diagCopy;
+      if (stage === "offer") renderOffer(last);
+      else if (stage === "recover") renderRecover(last);
+      else if (stage) renderBrand(last);
+    }
+
+    if (params.get("lang") === "en") setLocale("en");
+    else setLocale("zh");
+    mountCaption(copy());
+
+    Events.On("qiao:theme-pref", (e) => setTheme(e?.data ?? e ?? "system"));
+    Events.On("qiao:locale", (e) => setLocale(e?.data ?? e ?? "zh"));
+    Events.On("qiao:prep", (e) => apply(e?.data ?? e ?? {}));
+    $("retry").addEventListener("click", () => {
+      $("retry").disabled = true;
+      stage = "";
+      apply({});
+      emit("qiao:prep-retry");
+    });
+    $("apply").addEventListener("click", () => {
+      $("apply").disabled = true;
+      emit("qiao:prep-apply");
+    });
+    $("later").addEventListener("click", () => emit("qiao:prep-later"));
+    $("rec-apply").addEventListener("click", () => emit("qiao:prep-apply", selectedPlugins().join("\n")));
+    $("rec-later").addEventListener("click", () => emit("qiao:prep-later"));
+    $("view-error").addEventListener("click", () => {
+      const open = $("error-detail").hidden;
+      $("error-detail").hidden = !open;
+      $("rec-items").hidden = open || recoverItems.length === 0;
+      $("view-error").textContent = open ? copy().hideError : copy().viewError;
+    });
+    const diagClick = (btn) => () => {
+      emit("qiao:copy-diagnostics");
+      btn.textContent = copy().diagCopied;
+      clearTimeout(diagTimer);
+      diagTimer = setTimeout(() => { btn.textContent = copy().diagCopy; }, 2000);
+    };
+    $("diag-copy").addEventListener("click", diagClick($("diag-copy")));
+    $("diag-copy2").addEventListener("click", diagClick($("diag-copy2")));
+    setInterval(updateDiag, 5000);
+
+    // 第一份进度来之前就是「正在准备」：窗口一出来就有内容，不是空白。
+    stage = "start";
+    renderBrand({});
+    showPage($("p-brand"));
+    Events.Emit("qiao:prep-ready");
+  </script>
+</body>
+</html>

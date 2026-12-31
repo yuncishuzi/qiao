@@ -1,0 +1,11 @@
+{
+  "name": "snake",
+  "version": 15,
+  "title": "贪吃蛇",
+  "about": "方格贪吃蛇，方向键转向，撞墙或撞身结束，吃一个食物长一格",
+  "runtime": "node",
+  "main": "main.mjs",
+  "parts": ["lines.mjs", "track.mjs", "surface.mjs", "timing.mjs", "board.mjs"],
+  "arg": "board 优先写 auto（自动量盘面）；量不出来时写窗口内范围 x y 宽 高 行 列，颜色自己量。颜色也量不对时才在行列后接 底色 蛇身 食物 [蛇头] [墙]，六位 RGB，同类多色用逗号分开，蛇头同色写 -",
+  "match": { "live": { "feed": "stream", "keys": ["up", "down", "left", "right"], "grid": "maybe", "prepare": true } }
+}

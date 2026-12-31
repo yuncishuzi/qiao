@@ -1,0 +1,11 @@
+- [0] AXWindow subrole=AXStandardWindow "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！" id="SafariWindow?IsSecure=true&UUID=2C1E2CD6-65BD-4A13-B9FA-1AD7CC69790A" bounds=[139.0,203.0,1364.0,1051.0]
+  - AXGroup id="BrowserView?IsPageLoaded=true&WebViewProcessID=4511"
+    - [1] AXScrollArea expanded=false selected=false bounds=[139.0,255.0,1364.0,999.0]
+      - [2] AXWebArea expanded=false selected=false description="京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！" url="https://www.jd.com/" bounds=[139.0,255.0,1347.0,5327.0]
+        - [68] AXGroup expanded=false selected=false
+          - [81] AXTextField expanded=false selected=false valueWritable=true selectionWritable=true "搜索" value=""
+  - [2146] AXToolbar
+    - [2150] AXGroup
+      - AXOpaqueProviderGroup subrole=AXOpaqueProviderList description="标签页栏，1个标签页" id="TabBar?isSeparate=false"
+        - [2151] AXRadioButton subrole=AXTabButton valueWritable=false "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！" = "1" help="若要与此按钮中的项目交互，请按下Control-Option-Shift-下箭头键。" id="TabBarTab?isNarrow=false&isExpanded=false&tabCount=&isPinned=false&isCluster=false&clusterID=&isActive=true"
+          - [2152] AXTextField valueWritable=true selectionWritable=false = "https://www.jd.com" description="智能搜索栏" id="WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD"

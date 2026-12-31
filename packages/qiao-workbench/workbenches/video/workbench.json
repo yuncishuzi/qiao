@@ -1,0 +1,50 @@
+{
+  "id": "video",
+  "label": "剪辑",
+  "icon": "lucide:clapperboard",
+  "folder": "剪辑",
+  "hints": [
+    "剪辑",
+    "视频",
+    "短视频",
+    "剪辑师",
+    "导演",
+    "video",
+    "editor"
+  ],
+  "pitch": "在右边和你一起剪片子",
+  "files": [
+    "film.html",
+    "*.html",
+    "assets/**",
+    "timelines/**"
+  ],
+  "version": "1.0.0",
+  "framework": 1,
+  "requires": [
+    {
+      "id": "openfilm",
+      "version": "0.5.5-1",
+      "stage": "required",
+      "assets": {}
+    },
+    {
+      "id": "chromium-headless-shell",
+      "version": "156.0.8078.4-1",
+      "stage": "background",
+      "assets": {}
+    },
+    {
+      "id": "ffmpeg",
+      "from": "qiao-video",
+      "stage": "required"
+    }
+  ],
+  "toolGroups": [
+    "video"
+  ],
+  "notes": [
+    "要看素材里说了什么、拍了什么：用 video_storyboard 看素材文件（分镜图和语音文字），细看某段用 video_zoom。",
+    "要从头到尾看剪好的片子：openfilm film watch 出一份低清预览，再用 video_storyboard 看它打出来的文件；film look 只是抽几帧。"
+  ]
+}

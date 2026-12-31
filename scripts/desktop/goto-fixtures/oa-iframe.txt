@@ -1,0 +1,14 @@
+- [0] AXWindow subrole=AXStandardWindow "办公门户 - Google Chrome" bounds=[0.0,0.0,1200.0,900.0]
+  - [1] AXWebArea "办公门户" url="https://oa.example.com/portal" bounds=[0.0,80.0,1200.0,820.0]
+    - [2] AXGroup subrole=AXLandmarkBanner
+      - [3] AXTextField valueWritable=true "搜索" value=""
+      - [4] AXButton "张三"
+    - [5] AXGroup subrole=AXLandmarkNavigation
+      - [6] AXLink "待办"
+      - [7] AXLink "已办"
+    - [8] AXGroup
+      - [9] AXWebArea "请假审批单" url="https://flow.oa.example.com/form/8812" bounds=[200.0,140.0,1000.0,760.0]
+        - [10] AXHeading "请假审批单"
+        - [11] AXStaticText "申请人：张三"
+        - [12] AXButton "同意"
+        - [13] AXButton "驳回"

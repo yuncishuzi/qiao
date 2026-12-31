@@ -1,0 +1,15 @@
+- [0] AXWindow subrole=AXStandardWindow "京东-欢迎登录" id="SafariWindow?IsSecure=true&UUID=DA4A65F1-178D-48AA-8BA9-923215E76928" bounds=[226.0,290.0,1364.0,1051.0]
+  - AXGroup id="BrowserView?IsPageLoaded=true&WebViewProcessID=6532"
+    - [1] AXScrollArea expanded=false selected=false bounds=[226.0,342.0,1364.0,999.0]
+      - [2] AXWebArea expanded=false selected=false description="京东-欢迎登录" url="https://passport.jd.com/new/login.aspx?ReturnUrl=https%3A%2F%2Fsearch.jd.com%2FSearch%3Fkeyword%3D%25E4%25BF%259D%25E6%25B8%25A9%25E6%259D%25AF&czLogin=1" bounds=[226.0,342.0,1442.0,982.0]
+        - [26] AXGroup subrole=AXLandmarkForm expanded=false selected=false
+          - [27] AXGroup expanded=false selected=false
+            - [28] AXTextField subrole=AXSearchField expanded=false selected=false valueWritable=true selectionWritable=true value="" placeholder="账号名/手机号/邮箱"
+          - [30] AXGroup expanded=false selected=false
+            - [31] AXTextField subrole=AXSecureTextField expanded=false selected=false valueWritable=true selectionWritable=true = "密码" placeholder="密码"
+          - [35] AXLink expanded=false selected=false "登录" url="javascript:;"
+  - [87] AXToolbar
+    - [91] AXGroup
+      - AXOpaqueProviderGroup subrole=AXOpaqueProviderList description="标签页栏，1个标签页" id="TabBar?isSeparate=false"
+        - [92] AXRadioButton subrole=AXTabButton valueWritable=false "京东-欢迎登录" = "1" help="若要与此按钮中的项目交互，请按下Control-Option-Shift-下箭头键。" id="TabBarTab?isNarrow=false&isExpanded=false&tabCount=&isPinned=false&isCluster=false&clusterID=&isActive=true"
+          - [93] AXTextField valueWritable=true selectionWritable=false = "https://passport.jd.com/new/login.aspx?ReturnUrl=https%3A%2F%2Fsearch.jd.com%2FSearch%3Fkeyword%3D%25E4%25BF%259D%25E6%25B8%25A9%25E6%259D%25AF&czLogin=1" description="智能搜索栏" id="WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD"

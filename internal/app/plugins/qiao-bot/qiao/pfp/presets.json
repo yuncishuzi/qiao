@@ -1,0 +1,125 @@
+[
+  {
+    "id": "xiaoqiao",
+    "label": "小巧",
+    "pfp": "head=round&skin=cream&blush=petal&hair=bob&hairColor=espresso&outfit=shirt&outfitColor=cream&bg=solid&bgColor=cream&eyes=open&mouth=none&acc=bow%2Cahoge&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40",
+    "former": [
+      "head=round&skin=cream&blush=petal&hair=bob&hairColor=espresso&outfit=shirt&outfitColor=cream&bg=solid&bgColor=cream&eyes=open&mouth=none&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+    ]
+  },
+  {
+    "id": "alan",
+    "label": "阿岚",
+    "pfp": "head=round&skin=porcelain&blush=petal&hair=wavy&hairColor=honey&outfit=turtleneck&outfitColor=white&bg=solid&bgColor=charcoal&eyes=open&mouth=none&acc=star&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "xiaoman",
+    "label": "小满",
+    "pfp": "head=round&skin=ivory&blush=petal&hair=buns&hairColor=ink&outfit=sailor&outfitColor=white&bg=solid&bgColor=rose&eyes=sparkle&mouth=none&yaw=0.42&pitch=0.00&roll=-0.30&x=0.58&y=0.53&scale=0.40"
+  },
+  {
+    "id": "luli",
+    "label": "陆离",
+    "pfp": "head=round&skin=sand&blush=petal&hair=bald&hairColor=espresso&outfit=labcoat&outfitColor=sky&bg=solid&bgColor=butter&eyes=open&mouth=none&acc=goggles%2Cmustache&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "xiaohe",
+    "label": "小禾",
+    "pfp": "head=round&skin=peach&blush=petal&hair=ponytail&hairColor=chestnut&outfit=hoodie&outfitColor=sage&bg=solid&bgColor=mint&eyes=open&mouth=none&acc=headphones&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "amo",
+    "label": "阿墨",
+    "pfp": "head=round&skin=cream&blush=petal&hair=hime&hairColor=ink&outfit=blazer&outfitColor=ink&bg=solid&bgColor=graphite&eyes=open&mouth=none&acc=glasses&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "tuantuan",
+    "label": "团团",
+    "pfp": "head=mochi&skin=wheat&blush=petal&hair=curly&hairColor=chestnut&outfit=overalls&outfitColor=white&bg=dots&bgColor=peach&eyes=open&mouth=none&yaw=0.42&pitch=0.00&roll=-0.30&x=0.58&y=0.53&scale=0.40"
+  },
+  {
+    "id": "xingye",
+    "label": "星野",
+    "pfp": "head=round&skin=cream&blush=petal&hair=messy&hairColor=sky&outfit=sailor&outfitColor=white&bg=solid&bgColor=charcoal&eyes=open&mouth=none&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "ajie",
+    "label": "阿杰",
+    "pfp": "head=round&skin=sand&blush=coral&hair=messy&hairColor=ink&outfit=turtleneck&outfitColor=charcoal&bg=rays&bgColor=teal&eyes=open&mouth=none&acc=cap&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "juzi",
+    "label": "橘子",
+    "pfp": "head=round&skin=peach&blush=petal&hair=messy&hairColor=ginger&outfit=tee&outfitColor=orange&bg=solid&bgColor=butter&eyes=open&mouth=none&acc=freckles%2Ccap&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "xiaoxue",
+    "label": "小雪",
+    "pfp": "head=round&skin=porcelain&blush=berry&hair=bob&hairColor=snow&outfit=turtleneck&outfitColor=navy&bg=solid&bgColor=night&eyes=open&mouth=none&yaw=0.42&pitch=0.00&roll=-0.30&x=0.58&y=0.53&scale=0.40"
+  },
+  {
+    "id": "keke",
+    "label": "可可",
+    "pfp": "head=round&skin=ivory&blush=petal&hair=long&hairColor=ink&outfit=shirt&outfitColor=mustard&bg=solid&bgColor=coral&eyes=open&mouth=none&acc=flower&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "bohe",
+    "label": "薄荷",
+    "pfp": "head=round&skin=porcelain&blush=petal&hair=buns&hairColor=mint&outfit=hoodie&outfitColor=lilac&bg=rays&bgColor=mint&eyes=happy&mouth=none&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "laozhou",
+    "label": "老周",
+    "pfp": "head=round&skin=ivory&blush=petal&hair=sidepart&hairColor=ash&outfit=blazer&outfitColor=navy&bg=solid&bgColor=sand&eyes=open&mouth=none&acc=glasses%2Cmustache&yaw=0.42&pitch=0.00&roll=-0.30&x=0.58&y=0.53&scale=0.40"
+  },
+  {
+    "id": "buding",
+    "label": "布丁",
+    "pfp": "head=round&skin=cream&blush=petal&hair=twintails&hairColor=honey&outfit=overalls&outfitColor=rose&bg=solid&bgColor=butter&eyes=open&mouth=none&acc=tiara&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "ashu",
+    "label": "阿树",
+    "pfp": "head=round&skin=sand&blush=petal&hair=curly&hairColor=ink&outfit=hoodie&outfitColor=forest&bg=solid&bgColor=mint&eyes=open&mouth=none&acc=headphones&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "taotao",
+    "label": "桃桃",
+    "pfp": "head=round&skin=cream&blush=petal&hair=messy&hairColor=rose&outfit=tee&outfitColor=white&bg=solid&bgColor=charcoal&eyes=sparkle&mouth=none&acc=crown&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "yemao",
+    "label": "夜猫",
+    "pfp": "head=round&skin=porcelain&blush=petal&hair=hime&hairColor=lilac&outfit=hoodie&outfitColor=ink&bg=solid&bgColor=night&eyes=open&mouth=none&acc=catears&yaw=0.42&pitch=0.00&roll=-0.30&x=0.58&y=0.53&scale=0.40"
+  },
+  {
+    "id": "gongtou",
+    "label": "工头",
+    "pfp": "head=round&skin=honey&blush=petal&hair=pixie&hairColor=espresso&outfit=overalls&outfitColor=mustard&bg=rays&bgColor=coral&eyes=open&mouth=none&acc=beanie%2Cbandaid&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "aqing",
+    "label": "阿青",
+    "pfp": "head=round&skin=sand&blush=petal&hair=ponytail&hairColor=teal&outfit=shirt&outfitColor=sky&bg=solid&bgColor=sky&eyes=open&mouth=none&acc=freckles&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "nuomi",
+    "label": "糯米",
+    "pfp": "head=mochi&skin=porcelain&blush=coral&hair=buns&hairColor=honey&outfit=tee&outfitColor=sage&bg=solid&bgColor=cream&eyes=happy&mouth=none&yaw=0.42&pitch=0.00&roll=-0.30&x=0.58&y=0.53&scale=0.40"
+  },
+  {
+    "id": "afu",
+    "label": "阿福",
+    "pfp": "head=round&skin=wheat&blush=petal&hair=sidepart&hairColor=ink&outfit=turtleneck&outfitColor=red&bg=solid&bgColor=butter&eyes=open&mouth=none&acc=mustache&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "naigai",
+    "label": "奶盖",
+    "pfp": "head=round&skin=ivory&blush=petal&hair=wavy&hairColor=ash&outfit=sailor&outfitColor=white&bg=solid&bgColor=peach&eyes=open&mouth=none&acc=ahoge&yaw=-0.42&pitch=0.00&roll=0.30&x=0.42&y=0.53&scale=0.40"
+  },
+  {
+    "id": "boshi",
+    "label": "博士",
+    "pfp": "head=bean&skin=peach&blush=petal&hair=curly&hairColor=snow&outfit=labcoat&outfitColor=lilac&bg=rays&bgColor=sky&eyes=open&mouth=none&acc=goggles&yaw=0.42&pitch=0.00&roll=-0.30&x=0.58&y=0.53&scale=0.40"
+  }
+]

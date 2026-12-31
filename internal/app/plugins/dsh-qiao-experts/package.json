@@ -1,0 +1,28 @@
+{
+  "name": "dsh-qiao-experts",
+  "version": "0.1.0",
+  "description": "专家包：写报告、表格数据分析、调研、PPT。会话的第一条消息由 laya 判断自动套上（没判断成按关键词），输入框上方的小标签能撤掉。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

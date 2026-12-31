@@ -1,0 +1,28 @@
+{
+  "name": "dsh-qiao-connectors",
+  "version": "0.1.0",
+  "description": "Qiao 的 OA 连接器：让 agent 经用户本机的钉钉 dws、飞书 lark-cli 以用户身份办事，在侧栏「扩展」页的「连接」里管理连接。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

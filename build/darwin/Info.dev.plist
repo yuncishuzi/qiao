@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+	<dict>
+		<key>CFBundleExecutable</key>
+		<string>qiao</string>
+		<key>CFBundleGetInfoString</key>
+		<string>Qiao desktop client</string>
+		<key>CFBundleIconFile</key>
+		<string>icons</string>
+		<key>CFBundleIconName</key>
+		<string>appicon</string>
+		<key>CFBundleIdentifier</key>
+		<string>app.qiao.community.dev</string>
+		<key>CFBundleName</key>
+		<string>Qiao</string>
+		<key>CFBundleDisplayName</key>
+		<string>Qiao</string>
+		<key>CFBundlePackageType</key>
+		<string>APPL</string>
+		<key>CFBundleShortVersionString</key>
+		<string>0.1.2-rc.1</string>
+		<key>CFBundleVersion</key>
+		<string>0.1.2-rc.1</string>
+		<key>LSMinimumSystemVersion</key>
+		<string>13.5.0</string>
+		<key>NSAppTransportSecurity</key>
+		<dict>
+			<key>NSAllowsArbitraryLoadsInWebContent</key>
+			<true/>
+			<key>NSAllowsLocalNetworking</key>
+			<true/>
+		</dict>
+		<key>NSHighResolutionCapable</key>
+		<string>true</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Qiao 需要使用麦克风，用来把你说的话转成文字（语音输入）。</string>
+		<key>NSHumanReadableCopyright</key>
+		<string>© 2026 iyunci</string>
+	</dict>
+</plist>

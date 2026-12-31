@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qiao conversation page",
+    "description": "Gives the Agent conversation page Qiao's look: tool steps, messages, code blocks, approvals, questions and error notices."
+  }
+}

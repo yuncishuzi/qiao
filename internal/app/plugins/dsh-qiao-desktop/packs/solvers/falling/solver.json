@@ -1,0 +1,24 @@
+{
+  "name": "falling",
+  "version": 2,
+  "title": "落块拼行",
+  "about": "方向键移动旋转，空格落下，消满行",
+  "main": "main.mjs",
+  "runtime": "node",
+  "arg": "board 填井内 x y 宽 高 行 列",
+  "match": {
+    "live": {
+      "feed": "frames",
+      "keys": [
+        "up",
+        "left",
+        "right",
+        "space"
+      ],
+      "grid": "need",
+      "tick": 16,
+      "timed": true
+    }
+  },
+  "sha256": "f3175fa04822bab5fc5cd118cafd15d4c660cc4675c082ae03c4032d6b64b9d4"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "qiao-bot",
+  "version": "1.0.0",
+  "description": "Qiao 的 Bot 模式后端：常驻的助手团队、群聊、记忆、定时任务与 Office 工具。源自 DS-Bot 0.2.4（github.com/Fei2411/DS-Bot，Apache-2.0），已为 Qiao 修改，见 README.md。",
+  "license": "Apache-2.0 AND AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

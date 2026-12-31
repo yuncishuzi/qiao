@@ -1,0 +1,28 @@
+{
+  "name": "dsh-qiao-bot",
+  "version": "0.1.0",
+  "description": "Qiao 的 Bot 模式页面：常驻助手团队、群聊和它们的卡片，后端是内置的 qiao-bot（plugins/qiao-bot）。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-remote-access",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

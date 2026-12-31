@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看板</title>
+<!-- Qiao 的配色、零件和图标（跟着 Qiao 的明暗、主题色）：客户端自带，这样引用。样式照 design.md 用零件拼，style.css 只管布局 -->
+<link rel="stylesheet" href="__qiao/qiao-ui/tokens.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/components.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/icons.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="qu-scope">
+<form id="tidy-form" class="bar qu-form">
+  <input id="note" placeholder="让 Agent 怎么整理（可以不写）" aria-label="整理要求">
+  <button id="tidy" class="qu-btn" data-variant="primary" data-size="sm" type="submit">让 Agent 整理</button>
+</form>
+<main id="board" class="board" aria-live="polite"></main>
+<script src="app.js"></script>
+</body>
+</html>

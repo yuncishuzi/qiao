@@ -1,0 +1,26 @@
+{
+  "name": "dsh-qiao-ui",
+  "version": "0.18.50",
+  "description": "Qiao 组件库：Qiao 自己的 React 组件 + 设计令牌，供 Qiao 各插件页共用；附带教 AI 使用的 Skill。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./dist/client.js",
+    "./mobile": "./dist/mobile.js",
+    "./tokens.css": "./src/tokens.css",
+    "./components.css": "./src/components.css",
+    "./package.json": "./package.json",
+    "./skills/*": "./skills/*"
+  },
+  "files": ["dist/", "src/", "skills/", "README.md"],
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": ["@deepseek-ai/dsh-client-locale"]
+    }
+  }
+}

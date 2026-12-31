@@ -1,0 +1,247 @@
+/* 只给预览页用的版式，不属于组件库。 */
+html,
+body {
+  margin: 0;
+  background: var(--qu-bg);
+}
+.g-shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.g-side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  padding: 18px 10px 24px;
+  border-right: 1px solid var(--qu-border);
+  background: var(--qu-surface-2);
+}
+.g-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 8px 16px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.g-brand-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--qu-primary);
+  color: var(--qu-on-primary);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+.g-brand small {
+  color: var(--qu-subtle);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.g-nav-group {
+  padding: 14px 8px 4px;
+  font-size: 11px;
+  color: var(--qu-subtle);
+  letter-spacing: 0.04em;
+}
+.g-main {
+  min-width: 0;
+}
+.g-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--qu-border);
+  background: color-mix(in srgb, var(--qu-bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.g-top-title {
+  flex: 1;
+  font-size: 13px;
+  color: var(--qu-muted);
+}
+.g-content {
+  max-width: 980px;
+  padding: 28px 28px 80px;
+}
+.g-section {
+  padding: 26px 0 10px;
+  scroll-margin-top: 60px;
+}
+.g-section h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.g-section h2 code {
+  font-family: var(--qu-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--qu-subtle);
+}
+.g-section > p {
+  margin: 0 0 14px;
+  color: var(--qu-muted);
+  font-size: 12.5px;
+}
+.g-demo {
+  border: 1px solid var(--qu-border);
+  border-radius: var(--qu-r-xl);
+  background: var(--qu-surface);
+  overflow: hidden;
+}
+.g-demo + .g-demo {
+  margin-top: 12px;
+}
+.g-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+}
+.g-row + .g-row {
+  border-top: 1px dashed var(--qu-border);
+}
+.g-row-label {
+  width: 72px;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--qu-subtle);
+}
+.g-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+.g-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  padding: 18px;
+}
+.g-code {
+  margin: 0;
+  padding: 11px 16px;
+  border-top: 1px solid var(--qu-border);
+  background: var(--qu-surface-2);
+  font-family: var(--qu-font-mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--qu-muted);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+.g-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  padding: 18px;
+}
+.g-swatch {
+  border: 1px solid var(--qu-border);
+  border-radius: var(--qu-r-lg);
+  overflow: hidden;
+  font-size: 11px;
+}
+.g-swatch i {
+  display: block;
+  height: 44px;
+  border-bottom: 1px solid var(--qu-border);
+}
+.g-swatch span {
+  display: block;
+  padding: 6px 8px;
+  color: var(--qu-muted);
+  font-family: var(--qu-font-mono);
+}
+.g-sample {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  min-height: 420px;
+}
+.g-sample-side {
+  padding: 12px 8px;
+  border-right: 1px solid var(--qu-border);
+  background: var(--qu-surface-2);
+}
+.g-sample-main {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+@media (max-width: 820px) {
+  .g-shell {
+    grid-template-columns: 1fr;
+  }
+  .g-side {
+    display: none;
+  }
+  .g-sample {
+    grid-template-columns: 1fr;
+  }
+  .g-sample-side {
+    display: none;
+  }
+}
+
+.g-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.g-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--qu-r-xl);
+  box-shadow: inset 0 0 0 1px var(--qu-border);
+}
+.g-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.g-tile-head code {
+  margin-left: auto;
+  font-family: var(--qu-font-mono);
+  font-size: 11px;
+  color: var(--qu-subtle);
+}
+.g-tile-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.g-tile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.g-tile-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--qu-r-lg);
+  background: var(--qu-surface);
+  box-shadow: inset 0 0 0 1px var(--qu-border);
+}

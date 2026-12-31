@@ -1,0 +1,102 @@
+/* 样子都来自 qiao-ui（qu-page-head / qu-section-head / qu-list + qu-item / qu-check / qu-tag / qu-seg / qu-empty / qu-btn / qu-form / qu-pop）。
+   这里只管布局：分栏、宽高、间距、滚动；少数几处用 --qu-* 变量（分栏底色和分隔线、过期日期的颜色、详情标题字号）。 */
+html, body { margin: 0; height: 100%; background: var(--qu-bg); }
+[hidden] { display: none !important; }
+
+/* 布局：宽 = 侧栏 | 列表 | 详情；中 = 侧栏 | 列表，详情浮在右边；窄 = 侧栏收进抽屉，详情盖满 */
+.app { position: relative; display: grid; grid-template-columns: 188px minmax(0, 1fr); height: 100%; overflow: hidden; }
+.app.has-detail { grid-template-columns: 188px minmax(0, 1fr) 320px; }
+
+/* 原生 <button> 当列表行 / 标题用：去掉浏览器自带的边框和底色，样子交给 qu-item */
+button.qu-item, .view-btn { appearance: none; margin: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+
+/* ---------- 侧栏 ---------- */
+.side { display: flex; flex-direction: column; gap: var(--qu-s-1); padding: var(--qu-s-3) var(--qu-s-2); overflow-y: auto; background: var(--qu-surface-2); border-right: 1px solid var(--qu-border); }
+.group-head { margin-top: var(--qu-s-3); padding: 0 var(--qu-s-1) 0 var(--qu-s-2); }
+.nav { width: 100%; }
+.nav-count { font-variant-numeric: tabular-nums; }
+.nav-count.over { color: var(--qu-danger-text); }
+.new-list { padding: 2px 0; }
+
+/* ---------- 主区 ---------- */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.head { padding: var(--qu-s-3) var(--qu-s-4) var(--qu-s-1); }
+.head .qu-page-head-title { display: flex; min-width: 0; }
+.view-btn { display: flex; align-items: baseline; gap: var(--qu-s-2); min-width: 0; padding: 0; cursor: default; }
+.view-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view-count { margin: 0; font-weight: 400; font-variant-numeric: tabular-nums; }
+.burger { display: none; align-self: center; }
+.rename { max-width: 220px; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 4px); min-width: 140px; }
+
+.plan { display: flex; gap: var(--qu-s-2); padding: 2px var(--qu-s-4) var(--qu-s-2); }
+.tools { display: flex; gap: var(--qu-s-2); padding: var(--qu-s-1) var(--qu-s-4); }
+.tools input { flex: 1; }
+.tools select { width: auto; flex: none; }
+.add { padding: var(--qu-s-1) var(--qu-s-4) var(--qu-s-2); }
+
+/* ---------- 列表 ---------- */
+.list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--qu-s-2) var(--qu-s-4); }
+.row { flex: none; gap: var(--qu-s-2); padding-block: 7px; transition: opacity var(--qu-dur), transform var(--qu-dur-fast); }
+.row .title { overflow-wrap: anywhere; }
+.row.leaving { opacity: .35; }
+.row.dragging { z-index: 5; transition: none; background: var(--qu-surface); box-shadow: var(--qu-shadow-pop); }
+.row .qu-check { margin-top: 2px; }
+.qu-check .qu-i { width: 12px; height: 12px; }
+.grip { display: inline-flex; flex: none; width: 14px; margin: 2px -4px 0; color: var(--qu-subtle); cursor: grab; touch-action: none; user-select: none; opacity: 0; }
+.row:hover .grip, .row.dragging .grip { opacity: 1; }
+@media (hover: none) { .grip { opacity: 1; } }
+/* 已完成的行没有拖动把手：空出同样的位置，勾选框和上面对齐 */
+.row.done { padding-left: 22px; }
+.row.done .title { color: var(--qu-muted); text-decoration: line-through; }
+.title-edit { margin: -4px 0; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--qu-s-2); margin-top: 2px; white-space: normal; }
+.chip { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.note { display: inline-block; max-width: 200px; }
+.due[data-when="today"] { color: var(--qu-fg); }
+.due[data-when="over"] { color: var(--qu-danger-text); }
+
+/* ---------- 详情 ---------- */
+.detail { display: flex; flex-direction: column; min-height: 0; background: var(--qu-surface); border-left: 1px solid var(--qu-border); }
+.detail-head { display: flex; align-items: center; gap: var(--qu-s-1); padding: var(--qu-s-2); border-bottom: 1px solid var(--qu-border); }
+.spacer { flex: 1; }
+.detail-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--qu-s-4); padding: var(--qu-s-3) var(--qu-s-4); }
+/* 标题：就地编辑的大字，不要输入框的框 */
+.detail-body .detail-title { min-height: 0; padding: 2px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; overflow: hidden; font-size: var(--qu-fs-lg); font-weight: var(--qu-fw-semibold); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--qu-s-3); }
+.field { display: grid; gap: var(--qu-s-1); min-width: 0; }
+.field-label { color: var(--qu-muted); font-size: var(--qu-fs-sm); }
+.field .qu-seg { display: flex; }
+.tags-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qu-s-2); }
+.tags-edit .tag-input { flex: 1; min-width: 80px; width: auto; }
+.qu-tag-close .qu-i { width: 10px; height: 10px; }
+.subs { display: flex; flex-direction: column; }
+.sub { display: flex; align-items: center; gap: var(--qu-s-2); min-height: 30px; }
+/* 子任务标题：平时像文字，悬停、聚焦才显出输入框的框 */
+.detail-body .sub .sub-title { flex: 1; padding: 0 var(--qu-s-1); border-color: transparent; background: transparent; }
+.detail-body .sub .sub-title:hover, .detail-body .sub .sub-title:focus { border-color: var(--qu-border); }
+.sub.done .sub-title { color: var(--qu-muted); text-decoration: line-through; }
+.sub-del { opacity: 0; }
+.sub:hover .sub-del, .sub-del:focus-visible { opacity: 1; }
+@media (hover: none) { .sub-del { opacity: 1; } }
+.detail-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--qu-s-2); padding: var(--qu-s-2) var(--qu-s-3) var(--qu-s-2) var(--qu-s-4); border-top: 1px solid var(--qu-border); }
+.scrim { display: none; }
+
+/* 中等宽度：详情浮在右边 */
+@media (max-width: 899px) {
+  .app.has-detail { grid-template-columns: 188px minmax(0, 1fr); }
+  .detail { position: absolute; top: 0; right: 0; bottom: 0; z-index: 30; width: min(340px, 100%); box-shadow: var(--qu-shadow-pop); }
+}
+/* 窄：侧栏进抽屉，点标题打开 */
+@media (max-width: 639px) {
+  .app, .app.has-detail { grid-template-columns: minmax(0, 1fr); }
+  .side { position: absolute; top: 0; bottom: 0; left: 0; z-index: 40; width: 220px; transform: translateX(-100%); transition: transform var(--qu-dur) var(--qu-ease); box-shadow: var(--qu-shadow-pop); }
+  .drawer-open .side { transform: none; }
+  .drawer-open .scrim { display: block; position: absolute; inset: 0; z-index: 35; background: var(--qu-scrim); }
+  .view-btn { cursor: pointer; }
+  .burger { display: inline-flex; }
+  .head, .tools, .add, .plan { padding-left: var(--qu-s-3); padding-right: var(--qu-s-3); }
+  .list { padding: 0 var(--qu-s-1) var(--qu-s-4); }
+  .detail { width: 100%; border-left: 0; }
+}

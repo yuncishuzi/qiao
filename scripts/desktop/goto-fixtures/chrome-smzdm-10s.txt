@@ -1,0 +1,11 @@
+- [0] AXWindow subrole=AXStandardWindow "什么值得买 | 我们的兴趣消费指南 - Google Chrome" bounds=[101.0,52.0,1200.0,1366.0]
+  - AXGroup selected=false "什么值得买 | 我们的兴趣消费指南 - Google Chrome" url="https://www.smzdm.com/"
+    - [2] AXGroup subrole=AXApplicationGroup selected=false
+      - [4] AXTextField selected=false valueWritable=true selectionWritable=true "地址和搜索栏" = "smzdm.com" placeholder="在 Google 中搜索，或输入网址"
+    - [8] AXWebArea focused expanded=false selected=false "什么值得买 | 我们的兴趣消费指南" url="https://www.smzdm.com/" bounds=[101.0,139.0,1200.0,1279.0]
+      - [9] AXGroup expanded=false selected=false
+        - [210] AXGroup subrole=AXLandmarkBanner expanded=false selected=false
+          - [211] AXGroup expanded=false selected=false
+            - [212] AXComboBox expanded=false selected=false valueWritable=true selectionWritable=true "搜索" value="" placeholder="抽纸"
+          - [220] AXGroup expanded=false selected=false
+            - [221] AXButton expanded=false selected=false "登录"

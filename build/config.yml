@@ -1,0 +1,34 @@
+version: '3'
+
+info:
+  companyName: "iyunci"
+  productName: "Qiao"
+  productIdentifier: "app.qiao.community"
+  description: "Qiao desktop client"
+  copyright: "© 2026 iyunci"
+  comments: "Qiao desktop client"
+  version: "0.2.16"
+
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - .agents
+      - vendor
+      - bin
+    file:
+      - .DS_Store
+      - .gitignore
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+      - "*.html"
+    git_ignore: true
+  executes:
+    - cmd: wails3 build DEV=true
+      type: blocking
+    - cmd: wails3 task run
+      type: primary

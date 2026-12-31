@@ -1,0 +1,186 @@
+[
+ {
+  "id": "base",
+  "version": 1,
+  "habits": [
+   "H-ask-call-limit",
+   "H-budget-escalate",
+   "H-kickoff-copy",
+   "H-kickoff-created-by-bot",
+   "H-kickoff-first-task",
+   "H-kickoff-instructions",
+   "H-kickoff-main",
+   "H-kickoff-plain",
+   "H-kickoff-tail",
+   "H-kickoff-template",
+   "H-kickoff-user-brief",
+   "H-lead-mode",
+   "H-main-no-more-than-asked",
+   "H-row-call-limit",
+   "H-row-limit-note-1",
+   "H-row-limit-note-2",
+   "H-side-answer-user",
+   "H-offrole-card",
+   "H-progress-nudge"
+  ],
+  "numbers": {},
+  "checks": [
+   {
+    "when": [
+     "审批单",
+     "提审批",
+     "申请单",
+     "出差申请",
+     "请假单",
+     "报销单",
+     "补卡",
+     "用车申请",
+     "提报"
+    ],
+    "text": "提交到系统的单子回读过单据详情或记录页：交回单号、状态和当前待办人；没看到新记录不算提交成功，也没有重复提交。"
+   },
+   {
+    "when": [
+     "归档",
+     "整理桌面",
+     "清理桌面"
+    ],
+    "text": "文件放进已有的归档位置（没有新建同名文件夹），逐个回读确认在位；重复件只列出、没删，新旧版本都还在；~$ 开头的临时锁文件没动。"
+   }
+  ]
+ },
+ {
+  "id": "dev",
+  "version": 1,
+  "habits": [],
+  "numbers": {},
+  "rowWords": [
+   "写代码",
+   "改代码",
+   "修 bug",
+   "脚本",
+   "单元测试",
+   "部署",
+   "发版",
+   "接口",
+   "报错"
+  ]
+ },
+ {
+  "id": "ecom",
+  "version": 1,
+  "habits": [],
+  "numbers": {
+   "H-row-call-limit": {
+    "look": 120,
+    "make": 300
+   },
+   "H-row-time-limit": {
+    "look": 60,
+    "make": 90
+   }
+  },
+  "outward": {
+   "scripts": [
+    "set-price",
+    "price-set",
+    "set-budget",
+    "budget-set",
+    "set-stock",
+    "list-item",
+    "delist",
+    "unlist",
+    "coupon",
+    "refund",
+    "recharge",
+    "topup",
+    "改价",
+    "上架",
+    "下架",
+    "退款",
+    "充值"
+   ],
+   "label": "改店铺后台"
+  },
+  "rowWords": [
+   "抓价",
+   "比价",
+   "采集",
+   "竞品价",
+   "上架",
+   "下架",
+   "改价",
+   "推广计划",
+   "日限额",
+   "店铺后台",
+   "投产比"
+  ]
+ },
+ {
+  "id": "content",
+  "version": 1,
+  "habits": [],
+  "numbers": {
+   "H-row-call-limit": {
+    "look": 40,
+    "make": 200
+   }
+  },
+  "outward": {
+   "scripts": [
+    "delete-post",
+    "remove-post",
+    "unpublish",
+    "删除作品",
+    "删帖"
+   ],
+   "label": "发布或删除作品"
+  },
+  "rowWords": [
+   "剪辑",
+   "出片",
+   "成片",
+   "视频",
+   "出图",
+   "封面",
+   "配图",
+   "小红书",
+   "抖音",
+   "公众号",
+   "排期",
+   "选题"
+  ]
+ },
+ {
+  "id": "mfg",
+  "version": 1,
+  "habits": [],
+  "numbers": {},
+  "rowWords": [
+   "报价单",
+   "技术协议",
+   "投标",
+   "物料清单",
+   "bom",
+   "图纸",
+   "工单",
+   "排产",
+   "质检",
+   "点位表",
+   "跟踪表",
+   "看板",
+   "现场资料",
+   "出差申请",
+   "补卡",
+   "用车申请"
+  ],
+  "outward": {
+   "scripts": [],
+   "tools": [
+    "dingtalk_cli",
+    "feishu_cli"
+   ],
+   "label": "改共享平台或提交审批"
+  }
+ }
+]

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待办清单</title>
+<link rel="stylesheet" href="__qiao/qiao-ui/tokens.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/components.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/icons.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="qu-scope">
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="视图和清单"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <header class="qu-page-head head">
+      <div class="qu-page-head-titles">
+        <h1 class="qu-page-head-title"><button id="viewBtn" class="view-btn" type="button" aria-haspopup="true"></button></h1>
+      </div>
+      <div class="qu-page-head-actions">
+        <button id="planBtn" class="qu-btn" data-variant="secondary" data-size="sm" type="button">帮我排今天</button>
+        <div class="menu-wrap">
+          <button id="menuBtn" class="qu-btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="清单操作" aria-expanded="false"><i class="qu-i" data-icon="more"></i></button>
+          <div id="menu" class="qu-pop menu" role="menu" hidden>
+            <button type="button" class="qu-menu-item" role="menuitem" data-cmd="rename"><i class="qu-i" data-icon="edit"></i>重命名</button>
+            <button type="button" class="qu-menu-item" role="menuitem" data-cmd="delete" data-danger><i class="qu-i" data-icon="trash"></i>删除清单</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <form id="planBox" class="plan qu-form" data-size="sm" hidden>
+      <input id="planNote" placeholder="补充要求（可不填）" aria-label="补充要求">
+      <button class="qu-btn" data-variant="primary" data-size="sm" type="submit">发给 AI</button>
+      <button id="planCancel" class="qu-btn" data-variant="ghost" data-size="sm" type="button">取消</button>
+    </form>
+    <div class="tools qu-form" data-size="sm">
+      <input id="search" type="search" placeholder="搜索" aria-label="搜索">
+      <select id="sort" aria-label="排序">
+        <option value="manual">手动排序</option>
+        <option value="due">按截止日</option>
+        <option value="priority">按优先级</option>
+      </select>
+      <select id="month" aria-label="月份" hidden></select>
+    </div>
+    <form id="add" class="add qu-form">
+      <input id="addInput" placeholder="添加待办" aria-label="添加待办" autocomplete="off">
+    </form>
+    <div id="list" class="list qu-list" role="list"></div>
+  </main>
+  <section id="detail" class="detail" aria-label="待办详情" hidden></section>
+</div>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

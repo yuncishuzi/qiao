@@ -1,0 +1,30 @@
+{
+  "name": "dsh-qiao-desktop",
+  "version": "0.1.0",
+  "description": "电脑操作提速：desktop 工具一次调用做完几步界面操作，宿主自己找控件、执行、读回核对，包在 dsh-cua 外面。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ],
+      "platform": "web",
+      "external": ["dsh-qiao-ui"]
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

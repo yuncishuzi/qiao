@@ -1,0 +1,212 @@
+{
+  "source": {
+    "id": "qiao",
+    "name": "Qiao 自己整理",
+    "note": "Slack、Notion、Spotify、音乐、Numbers、时钟、iPhone 镜像：只记应用本身的行为，按 desktop 的指令用自己的话写。 Qiao 自己的两条是我们自己的界面。"
+  },
+  "recipes": [
+    {
+      "id": "slack.notes",
+      "app": {
+        "names": [
+          "Slack"
+        ],
+        "bundleIds": [
+          "com.tinyspeck.slackmacgap"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "没有输入框获得焦点时，打的字会直接进消息框：按 return 之前先确认光标在要的那个框里，免得把半句话发出去。",
+        "多行内容用 fill 消息框 = …（值里的换行只是换行）；用 type 打带换行的字，换行会把消息发出去。",
+        "发送键可能被用户设成 return 或 shift+return：输入框下面「… 换行」的提示里写的是换行键，另一个才是发送。",
+        "fill 进去的 Markdown 不会自动排版，要排版就再按 cmd+shift+f。"
+      ],
+      "verified": "未在本机实测（本机没装 Slack）"
+    },
+    {
+      "id": "notion.notes",
+      "app": {
+        "names": [
+          "Notion"
+        ],
+        "bundleIds": [
+          "notion.id"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "页面由一块块内容组成；新页面标题是空的、占位字「New page」，打完标题按 return 进正文。",
+        "一行一行地写：type 一行，key return，再下一行；可以直接用 Markdown 写法起标题、列表、代码块。",
+        "空的占位字（New page、List、To-do、Write…）直接打字就会替换，不要去选中删除。",
+        "列表项末尾 return 会接着出下一项，不用再打符号；空的一项上再 return 结束列表。",
+        "代码块里 return 是块内换行、shift+return 出块；引用块正好相反。",
+        "cmd+a 第一次选中当前这一块，第二次才选中整页。"
+      ],
+      "verified": "未在本机实测（本机没装 Notion）"
+    },
+    {
+      "id": "spotify.notes",
+      "app": {
+        "names": [
+          "Spotify"
+        ],
+        "bundleIds": [
+          "com.spotify.client"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "点了播放界面不会马上变：先 refresh 再看一次，多半已经在播了，不要重复点。",
+        "搜索前确认光标在搜索框里；不在的话 return 可能会暂停或切歌。",
+        "结果要等网络：一时显示没有结果，先等一下再看，不要马上换办法。"
+      ],
+      "verified": "未在本机实测（本机没装 Spotify）"
+    },
+    {
+      "id": "music.notes",
+      "app": {
+        "names": [
+          "音乐",
+          "Music"
+        ],
+        "bundleIds": [
+          "com.apple.Music"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "搜歌：先点侧栏的「搜索」，再 fill 搜索框，会自动开始搜；结果没出来就等一下再看。侧栏里看不到「搜索」就把侧栏滚到最上面。",
+        "列表上方那个过滤框只筛当前看到的内容，不是搜索整个资料库或 Apple Music。",
+        "播放一首歌：双击它。加到「待播清单」：用这首歌的「更多」按钮里的「接着播放 / 最后播放」，没有「更多」就右键。",
+        "点了侧栏某一项可能会进到下一层，要回最上层用返回按钮。"
+      ],
+      "verified": "未在本机实测"
+    },
+    {
+      "id": "numbers.notes",
+      "app": {
+        "names": [
+          "Numbers"
+        ],
+        "bundleIds": [
+          "com.apple.iWork.Numbers"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "选单元格要点它：点一下是接着已有内容写，点三下是整格替换；选好后再 type 输入。",
+        "一整行可以一次输入，格与格之间用 \\t 分开；不要一次输入好几行或好几个公式，会出错。",
+        "单元格的值改了马上生效，不用按 return 确认；勾选框单元格输入 0 或 1。"
+      ],
+      "verified": "未在本机实测（本机没装 Numbers）"
+    },
+    {
+      "id": "clock.notes",
+      "app": {
+        "names": [
+          "时钟",
+          "Clock"
+        ],
+        "bundleIds": [
+          "com.apple.clock"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "能做的：世界时钟加减城市；计时器开始、暂停、继续、取消；秒表开始、停止、计次、复位；闹钟增删改、开关。",
+        "先切到对应的标签页（世界时钟、闹钟、秒表、计时器），再看当前状态（在走、暂停、停着）再动手，不要盲按开始。",
+        "世界时钟加城市：工具栏里的「添加」按钮会弹出搜索框，fill 城市名，点结果里的城市就加上了；先看列表里是不是已经有了。",
+        "世界时钟下面的地图不会跟着删减更新，判断有哪些城市只看列表。"
+      ],
+      "verified": "未在本机实测"
+    },
+    {
+      "id": "iphone-mirroring.notes",
+      "app": {
+        "names": [
+          "iPhone 镜像",
+          "iPhone Mirroring"
+        ],
+        "bundleIds": [
+          "com.apple.ScreenContinuity"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "窗口里是手机画面，读不到控件：desktop 加 shot: true 看截图，按用途 find；还找不到再用 cua 单步按位置点。",
+        "快捷键：cmd+1 回主屏幕，cmd+2 切换应用，cmd+3 搜索（Spotlight）。",
+        "滚动用滚动操作，不要用拖拽；点主屏幕上的应用点图标中间，不要点下面的名字。"
+      ],
+      "verified": "未在本机实测"
+    },
+    {
+      "id": "qiao.notes",
+      "app": {
+        "names": [
+          "Qiao"
+        ],
+        "bundleIds": [
+          "app.qiao.community",
+          "app.qiao.community.dev",
+          "app.qiao.community.test"
+        ]
+      },
+      "platform": "macos",
+      "task": "使用时注意",
+      "params": [],
+      "commands": [],
+      "notes": [
+        "界面上没有叫「Bot 模式」的按钮：Bot 模式就是窗口左上角「任务 / 助理」两段切换里的「助理」，Agent 模式（标准模式）是「任务」。",
+        "工作台、自动化任务在左侧栏；收在「更多」里的不常用。设置在左下角的菜单里。",
+        "Qiao 就是你自己所在的应用：别点、别关正在进行的这个会话。"
+      ],
+      "verified": "12-17 本机实测（Qiao 0.2.15 开发版）"
+    },
+    {
+      "id": "qiao.switch-bot",
+      "app": {
+        "names": [
+          "Qiao"
+        ],
+        "bundleIds": [
+          "app.qiao.community",
+          "app.qiao.community.dev",
+          "app.qiao.community.test"
+        ]
+      },
+      "platform": "macos",
+      "task": "切换到 Bot 模式（助理）",
+      "params": [],
+      "commands": [
+        "find 助理",
+        "expect 助手团队"
+      ],
+      "notes": [
+        "切回 Agent 模式：find 任务。"
+      ],
+      "verified": "12-17 本机实测（Qiao 0.2.15 开发版）"
+    }
+  ]
+}

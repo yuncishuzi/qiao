@@ -1,0 +1,10 @@
+{
+  "name": "dsh-qiao-local",
+  "version": "0.1.0",
+  "description": "社区版：不连云端时，无痕会话的记录和「关于用户」的记忆都由本机管。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js", "./package.json": "./package.json" }
+}

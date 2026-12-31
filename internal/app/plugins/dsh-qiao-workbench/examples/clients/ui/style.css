@@ -1,0 +1,91 @@
+/* 只管布局：颜色、字号、圆角、按钮、列表、卡片、标签、时间线都来自 qiao-ui（__qiao/qiao-ui/components.css），见 design.md */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--qu-bg); }
+[hidden] { display: none !important; }
+.grow { flex: 1; }
+/* 标题旁边的数字（分组人数、跟进条数） */
+.count { margin-inline-start: var(--qu-s-2); color: var(--qu-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* 整体：宽的时候左边列表、右边详情；窄的时候打开详情就盖住列表 */
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); position: relative; overflow: hidden; }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.detail { display: none; min-width: 0; min-height: 0; overflow-y: auto; container-type: inline-size; }
+.app[data-open="1"] .detail { display: block; }
+@media (min-width: 720px) {
+  .app[data-open="1"] { grid-template-columns: minmax(0, 1fr) minmax(360px, 42%); }
+  .detail { border-left: 1px solid var(--qu-border); }
+  .narrow-only { display: none; }
+}
+@media (max-width: 719px) {
+  .app[data-open="1"] .main { display: none; }
+  .wide-only { display: none; }
+}
+
+/* 顶部：页头、搜索 + 视图、筛选 */
+.top { display: flex; flex-direction: column; gap: var(--qu-s-2); padding: var(--qu-s-3) var(--qu-s-4); border-bottom: 1px solid var(--qu-border); }
+.top .row { display: flex; gap: var(--qu-s-2); align-items: center; }
+.top .row > input[type="search"] { flex: 1; }
+.filters { flex-wrap: wrap; }
+.filters select { width: auto; max-width: 140px; }
+.qu-seg .count { margin: 0; font-size: var(--qu-fs-xs); }
+.qu-seg .count[data-alert] { color: var(--qu-danger-text); }
+
+
+/* 列表：按下次跟进分组，每组一个小标题 + qu-list */
+.list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--qu-s-3); padding: var(--qu-s-2) var(--qu-s-2) var(--qu-s-4); container-type: inline-size; }
+.group .qu-section-head { padding-inline: var(--qu-s-2); }
+.r-tags { display: flex; gap: var(--qu-s-1); }
+.r-amount { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.r-due { min-width: 84px; display: flex; justify-content: flex-end; }
+.due { font-variant-numeric: tabular-nums; }
+@container (max-width: 560px) { .r-tags { display: none; } }
+@container (max-width: 420px) {
+  .row-item { gap: var(--qu-s-2); }
+  .r-amount { display: none; }
+  .r-due { min-width: 0; }
+}
+
+/* 看板：每个阶段一列浅底，客户是 qu-card，拖到别的列换阶段 */
+.board { display: none; flex: 1; min-height: 0; gap: var(--qu-s-3); padding: var(--qu-s-3) var(--qu-s-4) var(--qu-s-4); overflow-x: auto; }
+.app[data-view="board"] .board { display: flex; }
+.app[data-view="board"] .list { display: none; }
+.col { flex: 1 0 200px; display: flex; flex-direction: column; gap: var(--qu-s-1); min-height: 0; padding: var(--qu-s-1) var(--qu-s-2) var(--qu-s-2); border-radius: var(--qu-r-lg); background: var(--qu-fill); }
+.col.drop { background: var(--qu-selected); }
+.col-head { padding-inline: var(--qu-s-1); }
+.col-cards { display: flex; flex-direction: column; gap: var(--qu-s-2); overflow-y: auto; min-height: 40px; flex: 1; }
+.qu-card.card { padding: var(--qu-s-3); cursor: grab; touch-action: none; user-select: none; }
+.card .qu-card-title { display: block; word-break: break-word; }
+.card .qu-card-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .qu-card-foot { margin-top: var(--qu-s-2); justify-content: space-between; }
+.app.is-dragging { user-select: none; cursor: grabbing; }
+.card.dragging { opacity: 0.35; }
+/* qu-card[data-interactive] 带 transform 过渡：影子要跟手，不过渡 */
+.card.ghost { position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; cursor: grabbing; box-shadow: var(--qu-shadow-pop); transition: none; }
+
+/* 详情 */
+.d-head { position: sticky; top: 0; z-index: 1; padding: var(--qu-s-2) var(--qu-s-3); background: var(--qu-bg); border-bottom: 1px solid var(--qu-border); }
+.d-title { font-size: var(--qu-fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-body { padding: var(--qu-s-3) var(--qu-s-4) var(--qu-s-6); display: flex; flex-direction: column; gap: var(--qu-s-4); }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--qu-s-3); }
+@container (min-width: 400px) {
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .f-name, .f-next, .f-tags, .f-note { grid-column: 1 / -1; }
+}
+.inline { display: flex; align-items: center; gap: var(--qu-s-1); }
+.inline > input[type="date"] { flex: 1; min-width: 130px; }
+.inline > select { width: auto; }
+.tags-edit input, .tags-edit input:focus { box-shadow: none; }
+
+/* 跟进记录：记一条的表单 + qiao-ui 时间线 */
+.logs { display: flex; flex-direction: column; gap: var(--qu-s-2); }
+.follow { display: flex; flex-direction: column; gap: var(--qu-s-2); }
+.follow textarea { min-height: 56px; }
+.next-label { display: flex; align-items: center; gap: var(--qu-s-2); white-space: nowrap; }
+.next-label input { width: 150px; }
+.history { margin-top: var(--qu-s-2); }
+.history-empty { padding: var(--qu-s-4) 0; }
+.history .qu-tl-head { align-items: center; }
+.history .qu-tl-head .qu-btn { margin-inline-start: auto; opacity: 0; }
+.history .qu-tl-item:hover .qu-tl-head .qu-btn, .history .qu-tl-head .qu-btn:focus-visible { opacity: 1; }
+@media (hover: none) { .history .qu-tl-head .qu-btn { opacity: 1; } }
+.h-text { white-space: pre-wrap; word-break: break-word; }

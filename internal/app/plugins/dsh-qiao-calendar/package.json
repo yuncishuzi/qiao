@@ -1,0 +1,27 @@
+{
+  "name": "dsh-qiao-calendar",
+  "version": "0.1.0",
+  "description": "让 agent 读写用户 Mac 上系统日历里的日程（calendar_list / calendar_create），由 Qiao 外壳经 EventKit 完成；扩展页里的「日历」卡片和开关。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="system" data-qu-palette="cocoa">
+<head>
+<meta charset="utf-8" />
+<title>Qiao</title>
+<!--
+  首次安装（Windows，firstinstall.go）：欢迎窗的安装那几种状态（知识库 design/qiao-welcome-small「首次安装」）。
+  安装 · 默认位置（只有「更改安装位置」）/ 换了位置（路径中间省略 +「更改」）/ 位置不能用（一行红字，「安装」禁用）/
+  安装中（一根进度条 +「正在安装 45%」）/ 安装失败（原因在上、「重试」+「稍后」）。
+  版式是 left.html 方案 2：左上图标 +「你好，我是 Qiao」+ 两行介绍，底部全部靠左。
+-->
+<link rel="stylesheet" href="/tokens.css" />
+<link rel="stylesheet" href="/qiao-ui.css" />
+<link rel="stylesheet" href="/welcome.css" />
+</head>
+<body>
+  <section class="page brand" id="p-install" hidden>
+    <div class="brandblock"><i data-icon data-label="Qiao"></i><div class="headline"></div><div class="lines"></div></div>
+    <div id="choose" hidden>
+      <div class="msg err" id="fail-msg" style="margin: 0 0 12px" hidden></div>
+      <button class="qu-btn" data-variant="primary" data-size="lg" data-block id="go" type="button"></button>
+      <div class="where"><span class="path" id="path"><span class="head"></span><span class="tail"></span></span><button class="qu-link" data-tone="primary" id="change" type="button"></button></div>
+      <div class="msg err" id="err" style="margin-top: 8px"></div>
+    </div>
+    <div id="run" hidden>
+      <div class="prog"><div class="qu-progress" data-size="sm" id="bar"><div class="qu-progress-bar"></div></div><div class="step" id="what"></div></div>
+      <div class="tail36"></div>
+    </div>
+  </section>
+  <div class="cornerver" id="ver"></div>
+<script type="module">
+  import { Events } from "/wails/runtime.js";
+  import { fillBrand, fillBrandCopy, mountCaption, setTheme, isDark, showPage, setProgress } from "/welcome.js";
+
+  const COPY = {
+    zh: { install: "安装", change: "更改", changeLocation: "更改安装位置", retry: "重试", later: "稍后", installing: "正在安装", min: "最小化", close: "关闭" },
+    en: { install: "Install", change: "Change", changeLocation: "Change location", retry: "Retry", later: "Later", installing: "Installing", min: "Minimize", close: "Close" },
+  };
+  const lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "zh";
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  const c = COPY[lang];
+  const $ = (id) => document.getElementById(id);
+  fillBrand();
+  fillBrandCopy(lang);
+  mountCaption(c);
+
+  /** 路径中间省略：盘符那头可以省，最后一段（\Qiao）一定留着。 */
+  function setPath(el, p) {
+    const i = Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/"));
+    el.children[0].textContent = i > 0 ? p.slice(0, i) : "";
+    el.children[1].textContent = i > 0 ? p.slice(i) : p;
+    el.title = p;
+  }
+
+  /** 原生窗口的背景色跟着这页的深浅色走：窗口里 WebView 还没画到的地方不会是黑的。 */
+  let reportedTheme = "";
+  function reportTheme() {
+    const t = isDark() ? "dark" : "light";
+    if (t === reportedTheme) return;
+    reportedTheme = t;
+    Events.Emit("qiao:installer-theme", t);
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reportTheme);
+
+  /** Go 端 installerView（internal/app/installer_state.go）。第一份状态来之前什么都不画（不闪一下空路径）。 */
+  let lastPermille = -1;
+  function render(v) {
+    const phase = v.phase || "choose";
+    $("ver").textContent = v.version ? "v" + v.version : "";
+    const choosing = phase === "choose" || phase === "failed";
+    $("choose").hidden = !choosing;
+    $("run").hidden = choosing;
+    showPage($("p-install"));
+    if (choosing) {
+      const failed = phase === "failed";
+      $("go").textContent = failed ? c.retry : c.install;
+      $("go").disabled = !failed && Boolean(v.blocked);
+      // 默认位置不显示路径：只有「更改安装位置」；失败时只有「稍后」，原因在按钮上方。
+      $("change").textContent = failed ? c.later : v.default ? c.changeLocation : c.change;
+      $("change").dataset.tone = failed ? "muted" : "primary";
+      $("path").hidden = failed || Boolean(v.default);
+      setPath($("path"), v.dir || "");
+      $("fail-msg").hidden = !failed;
+      $("fail-msg").textContent = failed ? v.reason || "" : "";
+      $("err").textContent = failed ? "" : v.reason || "";
+      return;
+    }
+    // 整个安装一根进度条（Go 端 installerView.progress，千分比，只往前走），下面只有一行「正在安装 N%」；
+    // 还不知道数字时（复制 exe 那一下）是来回走的那种。
+    const p = typeof v.progress === "number" && v.progress >= 0 ? Math.min(1000, Math.max(v.progress, lastPermille)) : null;
+    if (p !== null) lastPermille = p;
+    setProgress($("bar"), p === null ? null : p / 1000);
+    $("what").textContent = p === null ? c.installing : `${c.installing} ${Math.floor(p / 10)}%`;
+  }
+
+  $("go").addEventListener("click", () => {
+    const failed = $("go").textContent === c.retry;
+    Events.Emit(failed ? "qiao:install-retry" : "qiao:install-go");
+  });
+  $("change").addEventListener("click", () => {
+    const failed = $("change").textContent === c.later; // 「更改」「更改安装位置」都是选位置
+    Events.Emit(failed ? "qiao:install-later" : "qiao:install-pick");
+  });
+
+  Events.On("qiao:theme-pref", (e) => {
+    setTheme(e?.data ?? e);
+    reportTheme();
+  });
+  Events.On("qiao:installer", (e) => render(e?.data ?? e ?? {}));
+  reportTheme();
+  Events.Emit("qiao:installer-ready");
+</script>
+</body>
+</html>

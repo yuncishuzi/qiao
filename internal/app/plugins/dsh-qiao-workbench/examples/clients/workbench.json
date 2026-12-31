@@ -1,0 +1,33 @@
+{
+  "id": "clients",
+  "label": "客户跟进",
+  "folder": "客户跟进",
+  "project": false,
+  "icon": "lucide:table",
+  "pitch": "记客户、排跟进",
+  "hints": ["客户", "跟进", "销售", "商机", "线索", "回访"],
+  "ui": "ui/index.html",
+  "files": ["index.json", "clients/"],
+  "notes": [
+    "每位客户一个文件 clients/<id>.json（资料 + logs 跟进记录），index.json 是列表用的摘要；改了客户文件要同步改 index.json 里那一条。",
+    "记跟进用 clients_log_followup，新建客户用 clients_add_client，它们会生成 id、同步 index.json。",
+    "收到「〔客户跟进〕suggest（写跟进建议）」时，读 clients/<id>.json 的资料和跟进记录，写下一条要发给客户的话和接下来的两三步，只回在聊天里，不改文件。"
+  ],
+  "actions": {
+    "suggest": {
+      "label": "写跟进建议",
+      "confirm": "none",
+      "args": { "id": "string" }
+    }
+  },
+  "tools": {
+    "log_followup": {
+      "description": "给一位客户记一条跟进记录（可同时改下次跟进日期），自动更新 updatedAt 和 index.json。client 填客户名字或 id；method 是 电话/微信/邮件/见面/其他；next、date 用 YYYY-MM-DD，date 不填是今天。要记跟进时用它，别自己改文件。",
+      "args": { "client": "string", "content": "string", "method": "string?", "next": "string?", "date": "string?" }
+    },
+    "add_client": {
+      "description": "新建一位客户（生成 id、写 clients/<id>.json、加进 index.json），回新客户的 id；有同名客户时回 duplicateOf 提醒你。stage 是 线索/沟通中/报价/成交/流失，默认线索；next 用 YYYY-MM-DD；amount 是预计金额（元）。",
+      "args": { "name": "string", "company": "string?", "contact": "string?", "stage": "string?", "next": "string?", "amount": "number?", "tags": "string[]?", "note": "string?" }
+    }
+  }
+}

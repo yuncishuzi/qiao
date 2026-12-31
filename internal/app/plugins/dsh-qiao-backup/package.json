@@ -1,0 +1,27 @@
+{
+  "name": "dsh-qiao-backup",
+  "version": "0.1.0",
+  "description": "Qiao 的备份与恢复：设置里把这个工作区在本机的数据（Agent 会话、Bot 团队、记忆、定时任务……）存成一个文件，换电脑时用它恢复。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

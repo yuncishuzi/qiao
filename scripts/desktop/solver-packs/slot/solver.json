@@ -1,0 +1,11 @@
+{
+  "name": "slot",
+  "version": 3,
+  "title": "叠层消除",
+  "about": "一层层叠着的图案块，只能点最上面露出来的，点了进下面的收集槽，槽里凑齐三个一样的就消掉，槽满了就输",
+  "main": "main.mjs",
+  "runtime": "node",
+  "parts": ["check.mjs"],
+  "arg": "不用写参数",
+  "match": { "tiles": true, "slot": true, "check": true }
+}

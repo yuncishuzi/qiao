@@ -1,0 +1,29 @@
+{
+  "id": "board",
+  "label": "看板",
+  "folder": "看板",
+  "unit": "看板",
+  "icon": "lucide:kanban",
+  "pitch": "按列排任务：拖卡片、标签、截止日、清单",
+  "hints": [],
+  "ui": "ui/index.html",
+  "files": ["board.json", "cards/", "archive/"],
+  "notes": [
+    "board.json 存列、卡片顺序和卡片摘要，每张卡片的全文在 cards/<id>.json，归档的在 archive/<yyyy-mm>.json；格式见这个工作台的 SKILL.md。",
+    "加卡片、挪卡片优先用 board_add_card、board_move_card；直接改文件时，改了 cards/<id>.json 要同步 board.json 里那张卡的摘要。",
+    "收到「〔看板〕tidy（整理）」时，按附带的要求整理看板（没写要求就去重、补标签和截止日、把做完的挪到算作完成的列），直接改文件。"
+  ],
+  "actions": {
+    "tidy": { "label": "整理", "confirm": "none", "args": { "note": "text?" } }
+  },
+  "tools": {
+    "add_card": {
+      "description": "往看板加一张卡片：生成 id、写 cards/<id>.json、把摘要放进 board.json 对应的列。column 是列的 id 或名字（不给放第一列）；due 是 YYYY-MM-DD；labels 是标签名（没有的会新建）。回新卡片的 id 和列。",
+      "args": { "title": "string", "column": "string?", "description": "string?", "due": "string?", "labels": "string[]?" }
+    },
+    "move_card": {
+      "description": "把一张卡片挪到另一列的末尾。card 是卡片 id 或标题（标题重名时会报错并列出 id），to 是列的 id 或名字。",
+      "args": { "card": "string", "to": "string" }
+    }
+  }
+}

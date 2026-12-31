@@ -1,0 +1,13 @@
+{
+  "name": "dsh-qiao-log",
+  "version": "0.1.0",
+  "description": "Qiao 的日志出口：把 dsh logger 里该留底的告警和错误写到 stderr，Qiao 外壳记进 qiao.log。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  }
+}

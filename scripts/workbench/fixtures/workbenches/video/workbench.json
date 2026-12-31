@@ -1,0 +1,10 @@
+{
+  "id": "video",
+  "label": "剪辑",
+  "icon": "lucide:clapperboard",
+  "folder": "剪辑",
+  "hints": ["剪辑", "视频"],
+  "pitch": "在右边和你一起剪片子",
+  "version": "1.0.0",
+  "framework": 1
+}

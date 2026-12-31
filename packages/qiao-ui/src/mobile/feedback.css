@@ -1,0 +1,1209 @@
+/*
+ * qiao-ui 移动端：反馈与弹层（feedback.js）。
+ * 颜色只读 --qu-*，尺寸读 --qum-*（mobile/base.css）。弹层都在 .qum-layers 里（MobileRoot 的层容器）。
+ */
+
+/* ================================================================ 内部按钮 */
+.qum-fbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--qum-touch);
+  height: var(--qum-h-md);
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--qum-r-btn);
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  font-weight: 600;
+  color: var(--qu-fg);
+  background: var(--qu-fill);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.qum-fbtn[data-size="lg"] {
+  height: var(--qum-h-btn);
+}
+.qum-fbtn[data-size="sm"] {
+  height: var(--qum-h-sm);
+  padding: 0 12px;
+  border-radius: var(--qum-r-sm);
+  font-size: var(--qum-fs-sub);
+}
+.qum-fbtn[data-size="sm"]::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  right: 0;
+}
+.qum-fbtn[data-block] {
+  display: flex;
+  width: 100%;
+}
+.qum-fbtn[data-variant="primary"] {
+  background: var(--qu-primary);
+  color: var(--qu-on-primary);
+}
+.qum-fbtn[data-variant="danger"] {
+  background: var(--qu-danger);
+  color: var(--qu-on-danger);
+}
+.qum-fbtn[data-variant="ghost"] {
+  background: transparent;
+  font-weight: 500;
+}
+.qum-fbtn:active {
+  background-image: linear-gradient(var(--qu-press), var(--qu-press));
+}
+.qum-fbtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.qum-fbtn[aria-busy="true"] {
+  pointer-events: none;
+}
+.qum-fbtn:focus-visible,
+.qum-as-item:focus-visible,
+.qum-dialog-btn:focus-visible,
+.qum-menu-item:focus-visible,
+.qum-sheet-bar-btn:focus-visible,
+.qum-banner-action:focus-visible,
+.qum-banner-close:focus-visible,
+.qum-toast-action:focus-visible {
+  outline: 2px solid var(--qu-primary);
+  outline-offset: -2px;
+}
+
+/* ================================================================ Spinner */
+.qum-spinner {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: inherit;
+  background: conic-gradient(from 90deg, transparent 0 12%, currentColor);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--qum-spin-w, 2px)), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--qum-spin-w, 2px)), #000 0);
+  animation: qum-spin 0.8s linear infinite;
+}
+.qum-spin-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--qu-muted);
+  font-size: var(--qum-fs-sub);
+}
+.qum-spin-wrap[data-vertical] {
+  flex-direction: column;
+  gap: 10px;
+}
+.qum-spin-text {
+  color: var(--qu-muted);
+}
+@keyframes qum-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ================================================================ Skeleton */
+.qum-skel-box {
+  display: block;
+}
+span.qum-skel-box {
+  display: inline-block;
+}
+.qum-skel {
+  display: block;
+  flex: none;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--qu-fill);
+}
+.qum-skel-box[data-animated] .qum-skel {
+  background: linear-gradient(90deg, var(--qu-fill) 25%, var(--qu-surface-2) 42%, var(--qu-fill) 60%);
+  background-size: 220% 100%;
+  animation: qum-shimmer 1.4s linear infinite;
+}
+@keyframes qum-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+.qum-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 0 var(--qum-gap);
+}
+.qum-skel-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.qum-skel-para {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.qum-skel-card {
+  padding: 12px;
+  border-radius: var(--qum-r-card);
+  background: var(--qu-surface);
+  box-shadow: inset 0 0 0 var(--qum-edge) var(--qu-border);
+}
+
+/* ================================================================ Progress */
+.qum-pbar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.qum-pbar {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--qu-fill);
+  overflow: hidden;
+  --qum-p-color: var(--qu-primary);
+}
+.qum-pbar[data-size="sm"] {
+  height: 4px;
+}
+.qum-pbar[data-tone="ok"],
+.qum-pcircle[data-tone="ok"] {
+  --qum-p-color: var(--qu-ind-ok);
+}
+.qum-pbar[data-tone="warn"],
+.qum-pcircle[data-tone="warn"] {
+  --qum-p-color: var(--qu-ind-warn);
+}
+.qum-pbar[data-tone="danger"],
+.qum-pcircle[data-tone="danger"] {
+  --qum-p-color: var(--qu-ind-danger);
+}
+.qum-pbar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--qum-p-color);
+  transition: width 220ms var(--qu-ease);
+}
+.qum-pbar[data-indeterminate] .qum-pbar-fill {
+  position: absolute;
+  top: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--qum-p-color), transparent);
+  animation: qum-sweep 1.4s ease-in-out infinite;
+}
+@keyframes qum-sweep {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+.qum-pbar-text {
+  flex: none;
+  min-width: 36px;
+  text-align: right;
+  font-size: var(--qum-fs-sub);
+  font-variant-numeric: tabular-nums;
+  color: var(--qu-muted);
+}
+.qum-pcircle {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  --qum-p-color: var(--qu-primary);
+}
+.qum-pcircle > svg {
+  position: absolute;
+  inset: 0;
+}
+.qum-pcircle-track {
+  stroke: var(--qu-fill);
+}
+.qum-pcircle-bar {
+  stroke: var(--qum-p-color);
+  transition: stroke-dashoffset 220ms var(--qu-ease);
+}
+.qum-pcircle[data-indeterminate] > svg {
+  animation: qum-spin 1s linear infinite;
+}
+.qum-pcircle-text {
+  position: relative;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--qu-fg);
+}
+
+/* ================================================================ Empty / ErrorBlock / Result */
+.qum-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 72px 40px 24px;
+}
+.qum-empty[data-compact] {
+  padding: 32px 24px 20px;
+}
+.qum-empty-icon {
+  --qum-icon-stroke: 2px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 18px;
+  background: var(--qu-fill);
+  color: var(--qu-muted);
+}
+.qum-empty-title {
+  font-size: var(--qum-fs-title);
+  font-weight: 600;
+  color: var(--qu-fg);
+}
+.qum-empty-desc {
+  max-width: 280px;
+  font-size: var(--qum-fs-sub);
+  line-height: 1.5;
+  color: var(--qu-muted);
+}
+.qum-empty-action {
+  margin-top: 12px;
+}
+/* 列表里的空状态（compact）：低调些——标题用正文字号、常规字重、次要色，图标块小一号（用户 12-04「字体太大了，而且太显眼了」） */
+.qum-empty[data-compact] .qum-empty-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+}
+.qum-empty[data-compact] .qum-empty-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.qum-empty[data-compact] .qum-empty-title {
+  font-size: var(--qum-fs-body);
+  font-weight: 400;
+  color: var(--qu-muted);
+}
+
+.qum-result {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: calc(var(--qum-safe-top) + 64px) var(--qum-gap) calc(var(--qum-safe-bottom) + 16px);
+  background: var(--qu-bg);
+}
+.qum-result-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.qum-result-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--qu-fill);
+  color: var(--qu-fg);
+}
+.qum-result[data-status="success"] .qum-result-icon {
+  background: color-mix(in srgb, var(--qu-ok) 16%, var(--qu-bg));
+  color: var(--qu-ok-text);
+}
+.qum-result[data-status="error"] .qum-result-icon {
+  background: color-mix(in srgb, var(--qu-danger) 14%, var(--qu-bg));
+  color: var(--qu-danger-text);
+}
+.qum-result[data-status="info"] .qum-result-icon {
+  background: color-mix(in srgb, var(--qu-info) 14%, var(--qu-bg));
+  color: var(--qu-info-text);
+}
+.qum-result-title {
+  font-size: var(--qum-fs-display);
+  font-weight: 600;
+  color: var(--qu-fg);
+}
+.qum-result-desc {
+  max-width: 300px;
+  font-size: var(--qum-fs-sub);
+  line-height: 1.5;
+  color: var(--qu-muted);
+}
+.qum-result-extra {
+  align-self: stretch;
+  margin-top: 20px;
+  text-align: left;
+}
+.qum-result-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+/* ================================================================ Banner / NoticeBar */
+.qum-banner {
+  --qum-b-tint: var(--qu-warn-dot);
+  --qum-b-icon: var(--qu-warn);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 var(--qum-gap);
+  font-size: var(--qum-fs-sub);
+  line-height: 1.45;
+  color: var(--qu-fg);
+  background: color-mix(in srgb, var(--qum-b-tint) 14%, var(--qu-bg));
+  border-bottom: var(--qum-hair) solid color-mix(in srgb, var(--qum-b-tint) 30%, var(--qu-border));
+  animation: qum-fade-in 160ms ease-out;
+}
+.qum-banner[data-state="closed"] {
+  animation: qum-fade-out 160ms ease-in both;
+}
+.qum-banner[data-tone="danger"] {
+  --qum-b-tint: var(--qu-danger);
+  --qum-b-icon: var(--qu-danger-text);
+}
+.qum-banner[data-tone="ok"] {
+  --qum-b-tint: var(--qu-ok);
+  --qum-b-icon: var(--qu-ok-text);
+}
+.qum-banner[data-tone="info"] {
+  --qum-b-tint: var(--qu-info);
+  --qum-b-icon: var(--qu-info-text);
+}
+.qum-banner[data-tone="neutral"] {
+  --qum-b-icon: var(--qu-muted);
+  background: var(--qu-surface-2);
+  border-bottom-color: var(--qu-border);
+}
+.qum-banner > svg,
+.qum-banner-icon {
+  flex: none;
+  color: var(--qum-b-icon);
+}
+.qum-banner-text {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 0;
+}
+.qum-banner-action {
+  flex: none;
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--qu-fg);
+  cursor: pointer;
+}
+.qum-banner-action:active,
+.qum-banner-close:active {
+  opacity: 0.6;
+}
+.qum-banner-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -14px;
+  border: 0;
+  background: none;
+  color: var(--qu-muted);
+  cursor: pointer;
+}
+.qum-banner-action + .qum-banner-close {
+  margin-left: 2px;
+}
+
+.qum-notice-view {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 11px 0;
+}
+.qum-notice-track {
+  display: inline-block;
+  white-space: nowrap;
+}
+.qum-notice-view:not([data-marquee]) .qum-notice-track {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-notice-view[data-marquee] .qum-notice-track {
+  animation-name: qum-marquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+/* 停 10% → 滚到底 → 停 10% → 跳回开头 */
+@keyframes qum-marquee {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+  90%,
+  100% {
+    transform: translateX(var(--qum-nb-dist, 0px));
+  }
+}
+/* 减少动效：不滚，折行显示全文 */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-qu-motion="full"]) .qum-notice-view.qum-notice-view,
+  :root:not([data-qu-motion="full"]) .qum-notice-view .qum-notice-track.qum-notice-track {
+    white-space: normal;
+    animation: none !important;
+  }
+}
+[data-qu-motion="reduced"] .qum-notice-view.qum-notice-view,
+[data-qu-motion="reduced"] .qum-notice-view .qum-notice-track.qum-notice-track {
+  white-space: normal;
+  animation: none !important;
+}
+
+/* ================================================================ Sheet */
+.qum-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--qum-kb, 0px);
+  display: flex;
+  flex-direction: column;
+  max-height: min(90%, calc(100% - var(--qum-safe-top) - var(--qum-kb, 0px) - 8px));
+  /* 底下不留整块安全区（用户 12-04「底部空太多了」），但 − 14 又贴着横条（「底部安全区要不要多一点」）：安全区 − 6，至少 12 */
+  padding-bottom: max(12px, calc(var(--qum-safe-bottom) - 6px));
+  border-radius: var(--qum-r-sheet) var(--qum-r-sheet) 0 0;
+  background: var(--qu-surface);
+  box-shadow: 0 calc(-1 * var(--qum-hair)) 0 var(--qu-border);
+  outline: none;
+  animation: qum-sheet-in 420ms var(--qum-ease-sheet);
+}
+/* 往上拉时（阻尼）下面露出来的那截也是面板色 */
+.qum-sheet::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 80px;
+  background: inherit;
+}
+.qum-sheet[data-kb] {
+  padding-bottom: 0;
+}
+.qum-sheet[data-size="half"] {
+  height: min(50%, calc(100% - var(--qum-safe-top) - var(--qum-kb, 0px) - 8px));
+}
+.qum-sheet[data-size="full"] {
+  height: calc(100% - var(--qum-safe-top) - var(--qum-kb, 0px) - 8px);
+  max-height: none;
+}
+.qum-sheet[data-state="closed"] {
+  animation: qum-sheet-out 300ms var(--qum-ease-sheet) both;
+}
+@keyframes qum-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes qum-sheet-out {
+  from {
+    transform: translateY(var(--qum-sheet-drag, 0px));
+  }
+  to {
+    transform: translateY(calc(100% + var(--qum-kb, 0px) + 20px));
+  }
+}
+.qum-sheet-top {
+  flex: none;
+  touch-action: none;
+  padding-top: 6px;
+}
+.qum-sheet-top:not([data-grabber]) {
+  padding-top: 12px;
+}
+.qum-sheet-grabber {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 2px;
+  border-radius: 3px;
+  background: var(--qu-border-strong);
+}
+/* 标题那一截矮一点（用户 12-04「标题高度改小一点」）：上 2、下 8 */
+.qum-sheet-head {
+  /* 标题放在拉手和内容中间（用户 12-04「居中一点」），但整截别太高（「标题栏会不会太高」）：
+     拉手下 2 + 上 10 = 12；下 4 + 内容里分组自带的上边距 8 = 12；顶到内容约 57（模拟器量过） */
+  padding: 10px var(--qum-gap) 4px;
+  text-align: center;
+}
+.qum-sheet-title {
+  margin: 0;
+  font-size: var(--qum-fs-sheet);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--qu-fg);
+}
+.qum-sheet-sub {
+  margin-top: 2px;
+  font-size: var(--qum-fs-sub);
+  line-height: 1.45;
+  color: var(--qu-muted);
+}
+.qum-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.qum-sheet-body[data-padded] {
+  padding: 0 var(--qum-gap);
+}
+.qum-sheet-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px var(--qum-gap) 8px;
+}
+.qum-sheet-bar {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 4px 6px;
+}
+.qum-sheet-bar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  font-size: var(--qum-fs-sheet);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qum-sheet-bar-btn,
+.qum-sheet-bar-gap {
+  flex: none;
+  min-width: 64px;
+  height: var(--qum-touch);
+}
+.qum-sheet-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--qum-r-btn);
+  background: none;
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  color: var(--qu-fg);
+  cursor: pointer;
+}
+.qum-sheet-bar-btn[data-done] {
+  font-weight: 600;
+  color: var(--qu-primary);
+}
+.qum-sheet-bar-btn:active {
+  background: var(--qu-press);
+}
+.qum-sheet-bar-btn:disabled {
+  opacity: 0.4;
+}
+
+/* ================================================================ ActionSheet */
+.qum-as {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--qum-safe-bottom) + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  outline: none;
+  animation: qum-sheet-in 400ms var(--qum-ease-sheet);
+}
+.qum-as[data-state="closed"] {
+  animation: qum-as-out 260ms var(--qum-ease-sheet) both;
+}
+@keyframes qum-as-out {
+  to {
+    transform: translateY(calc(100% + var(--qum-safe-bottom) + 16px));
+  }
+}
+.qum-as-block {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--qum-r-lg);
+  background: var(--qu-surface);
+  overflow: hidden;
+}
+/* 左对齐（用户 12-04「其他底部菜单也改成左对齐」）：标题、说明、各项都靠左，长短不一的文字左边线齐；只有「取消」居中 */
+.qum-as-head {
+  padding: 14px 20px 12px;
+  text-align: left;
+  border-bottom: var(--qum-hair) solid var(--qu-border);
+}
+.qum-as-title {
+  font-size: var(--qum-fs-body);
+  font-weight: 600;
+  color: var(--qu-fg);
+}
+.qum-as-title + .qum-as-desc {
+  margin-top: 4px;
+}
+.qum-as-desc {
+  font-size: var(--qum-fs-sub);
+  line-height: 1.5;
+  color: var(--qu-muted);
+}
+.qum-as-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 20px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  text-align: left;
+  color: var(--qu-fg);
+  cursor: pointer;
+}
+.qum-as-item + .qum-as-item {
+  border-top: var(--qum-hair) solid var(--qu-border);
+}
+/* "-" 分组：一条粗一点的灰缝（同一块里分开两组） */
+.qum-as-sep {
+  flex: none;
+  height: 8px;
+  background: var(--qu-grouped-bg, var(--qu-fill));
+}
+.qum-as-icon[data-dot] {
+  position: relative;
+}
+.qum-as-icon[data-dot]::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--qu-danger);
+  box-shadow: 0 0 0 1.5px var(--qu-surface);
+}
+.qum-as-item:active {
+  background: var(--qu-press);
+}
+.qum-as-item:disabled {
+  color: var(--qu-subtle);
+  opacity: 0.6;
+  cursor: default;
+}
+.qum-as-item[data-danger] {
+  color: var(--qu-danger-text);
+}
+.qum-as-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.qum-as-icon {
+  display: inline-flex;
+}
+.qum-as-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.qum-as-sub {
+  font-size: var(--qum-fs-sub);
+  color: var(--qu-muted);
+}
+/* 有图标的项：下面那行小字和名字对齐（图标 20 + 间距 12） */
+.qum-as-item[data-icon] .qum-as-sub {
+  padding-left: 32px;
+}
+.qum-as-cancel {
+  align-items: center;
+  font-weight: 600;
+}
+
+/* ================================================================ Dialog */
+.qum-dialog {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(288px, calc(100% - 48px));
+  max-height: calc(100% - var(--qum-safe-top) - var(--qum-safe-bottom) - 32px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--qum-r-sheet);
+  background: var(--qu-surface);
+  text-align: center;
+  overflow: hidden;
+  outline: none;
+  animation: qum-dialog-in 220ms var(--qu-ease-spring);
+}
+.qum-dialog[data-state="closed"] {
+  animation: qum-dialog-out 160ms ease-in both;
+}
+@keyframes qum-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes qum-dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.qum-dialog-main {
+  padding: 22px 20px 18px;
+  overflow-y: auto;
+}
+.qum-dialog-title {
+  margin: 0;
+  font-size: var(--qum-fs-title);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--qu-fg);
+}
+.qum-dialog-title + .qum-dialog-content {
+  margin-top: 6px;
+}
+.qum-dialog-content {
+  font-size: var(--qum-fs-sub);
+  line-height: 1.5;
+  color: var(--qu-muted);
+}
+.qum-dialog-actions {
+  flex: none;
+  display: flex;
+  border-top: var(--qum-hair) solid var(--qu-border);
+}
+.qum-dialog-actions[data-stacked] {
+  flex-direction: column;
+}
+.qum-dialog-btn {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--qum-fs-title);
+  color: var(--qu-primary);
+  cursor: pointer;
+}
+.qum-dialog-actions:not([data-stacked]) .qum-dialog-btn + .qum-dialog-btn {
+  border-left: var(--qum-hair) solid var(--qu-border);
+}
+.qum-dialog-actions[data-stacked] .qum-dialog-btn + .qum-dialog-btn {
+  border-top: var(--qum-hair) solid var(--qu-border);
+}
+.qum-dialog-btn[data-primary] {
+  font-weight: 600;
+}
+.qum-dialog-btn[data-danger] {
+  color: var(--qu-danger-text);
+}
+.qum-dialog-btn:active {
+  background: var(--qu-press);
+}
+.qum-dialog-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.qum-dialog-btn[aria-busy="true"] {
+  color: var(--qu-muted);
+}
+
+/* ================================================================ Toast */
+.qum-layers > .qum-toasts {
+  position: absolute;
+  inset: 0;
+  z-index: var(--qum-z-toast);
+  pointer-events: none;
+}
+.qum-toast-slot {
+  position: absolute;
+  left: var(--qum-gap);
+  right: var(--qum-gap);
+  bottom: var(--qum-toast-offset, calc(var(--qum-safe-bottom) + 84px));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: qum-toast-in 220ms var(--qu-ease-spring);
+}
+.qum-toast-slot[data-state="closed"] {
+  animation: qum-toast-out 160ms ease-in both;
+}
+@keyframes qum-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@keyframes qum-toast-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.qum-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--qu-fg);
+  color: var(--qu-bg);
+  font-size: var(--qum-fs-sub);
+  line-height: 1.4;
+  box-shadow: var(--qum-shadow-float);
+  pointer-events: none;
+}
+/* 只有带操作按钮的轻提示接点按，其余的不挡住下面的按钮 */
+.qum-toast[data-action] {
+  pointer-events: auto;
+}
+.qum-toast-text {
+  padding: 11px 0;
+  min-width: 0;
+}
+.qum-toast-icon {
+  flex: none;
+  display: inline-flex;
+}
+.qum-toast[data-tone="ok"] .qum-toast-icon {
+  color: var(--qu-toast-ok);
+}
+.qum-toast[data-tone="danger"] .qum-toast-icon {
+  color: var(--qu-toast-danger);
+}
+.qum-toast[data-tone="warn"] .qum-toast-icon {
+  color: var(--qu-toast-warn);
+}
+.qum-toast[data-tone="info"] .qum-toast-icon {
+  color: var(--qu-toast-info);
+}
+.qum-toast-action {
+  flex: none;
+  align-self: stretch;
+  min-height: 44px;
+  margin: 0 -12px 0 4px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-left: 1px solid color-mix(in srgb, var(--qu-bg) 28%, transparent);
+  border-radius: 0 22px 22px 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--qu-bg);
+  cursor: pointer;
+}
+.qum-toast-action:active {
+  background: color-mix(in srgb, var(--qu-bg) 16%, transparent);
+}
+/* 加载型：居中方块，挡住下面的点按 */
+.qum-toast-block {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  z-index: 1;
+  animation: qum-fade-in 160ms ease-out;
+}
+.qum-toast-block[data-mask] {
+  background: var(--qu-scrim);
+}
+.qum-toast-block[data-state="closed"] {
+  animation: qum-fade-out 140ms ease-in both;
+  pointer-events: none;
+}
+.qum-toast-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 120px;
+  min-height: 120px;
+  max-width: 200px;
+  padding: 20px;
+  border-radius: var(--qum-r-card);
+  background: var(--qu-fg);
+  color: var(--qu-bg);
+  font-size: var(--qum-fs-sub);
+  text-align: center;
+  box-shadow: var(--qum-shadow-float);
+}
+.qum-toast-loading .qum-toast-text {
+  padding: 0;
+}
+
+/* ================================================================ Popover / LongPressMenu */
+.qum-layers > .qum-pop-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.qum-pop-catch {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+.qum-bubble {
+  position: absolute;
+  min-width: 168px;
+  max-width: calc(100% - 16px);
+  padding: 6px;
+  border-radius: var(--qum-r-lg);
+  background: var(--qu-surface);
+  /* 边和顶栏白底钮同一套（--qu-shadow-raised：1px 细边、底边略深），外面是桌面菜单的弹层投影（用户 12-04「描边、阴影统一」） */
+  box-shadow: var(--qu-shadow-raised), var(--qu-shadow-pop);
+  pointer-events: auto;
+  outline: none;
+  animation: qum-pop-in 200ms var(--qu-ease-spring);
+}
+.qum-bubble[data-state="closed"] {
+  animation: qum-pop-out 140ms ease-in both;
+  pointer-events: none;
+}
+@keyframes qum-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes qum-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.qum-bubble[data-arrow]::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--qum-arrow-x, 24px) - 6px);
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.qum-bubble[data-arrow][data-side="bottom"]::before {
+  top: -6px;
+  box-shadow: calc(-1 * var(--qum-hair)) calc(-1 * var(--qum-hair)) 0 var(--qu-border);
+}
+.qum-bubble[data-arrow][data-side="top"]::before {
+  bottom: -6px;
+  box-shadow: var(--qum-hair) var(--qum-hair) 0 var(--qu-border);
+}
+.qum-menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: var(--qum-fs-body);
+  color: var(--qu-fg);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.qum-menu-item:active {
+  background: var(--qu-press);
+}
+.qum-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.qum-menu-item[data-danger] {
+  color: var(--qu-danger-text);
+}
+.qum-menu-icon {
+  display: inline-flex;
+  flex: none;
+  color: inherit;
+}
+.qum-menu-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.qum-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 单选菜单（action.checked）：选中项尾部打勾，主色 */
+.qum-menu-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--qu-primary);
+}
+/* 项多时在这层滚：最多约 7 行半（露出半行提示还能滚），不超过屏高的 60% */
+.qum-menu-scroll {
+  max-height: min(60vh, 345px);
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.qum-lpm {
+  transition: transform 160ms var(--qu-ease);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.qum-lpm[data-held] {
+  transform: scale(0.97);
+}
+
+/* ================================================================ 减少动效：一直在动的指示保留 */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-qu-motion="full"]) .qum-spinner.qum-spinner,
+  :root:not([data-qu-motion="full"]) .qum-pcircle[data-indeterminate] > svg {
+    animation-duration: 0.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+  :root:not([data-qu-motion="full"]) .qum-pbar[data-indeterminate] .qum-pbar-fill.qum-pbar-fill {
+    left: 0;
+    width: 100%;
+    background: var(--qum-p-color);
+    animation: qum-breathe 1.6s ease-in-out infinite !important;
+  }
+}
+[data-qu-motion="reduced"] .qum-spinner.qum-spinner,
+[data-qu-motion="reduced"] .qum-pcircle[data-indeterminate] > svg {
+  animation-duration: 0.8s !important;
+  animation-iteration-count: infinite !important;
+}
+[data-qu-motion="reduced"] .qum-pbar[data-indeterminate] .qum-pbar-fill.qum-pbar-fill {
+  left: 0;
+  width: 100%;
+  background: var(--qum-p-color);
+  animation: qum-breathe 1.6s ease-in-out infinite !important;
+}
+@keyframes qum-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------------- 桌面库的手机模式（phone 模块） ---------------- */
+/* 插件页里的桌面组件不在 MobileRoot 里：自己在 body 上挂的那层，盖满屏幕、自己不挡点击 */
+.qum-root.qum-bridge-root {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  z-index: var(--qu-z-modal, 1000);
+  background: transparent;
+  pointer-events: none;
+  overflow: visible;
+}
+/* 桌面 footer（一排 Button）：一行平分，按钮换成手机高度 */
+.qum-bridge-foot {
+  display: flex;
+  gap: 10px;
+}
+.qum-bridge-foot > * {
+  flex: 1;
+  min-width: 0;
+}
+.qum-bridge-foot .qu-btn {
+  min-height: var(--qum-h-btn);
+  font-size: var(--qum-fs-body);
+  border-radius: var(--qum-r-btn);
+}
+.qum-bridge-cover {
+  margin: 0 calc(-1 * var(--qum-gap)) 12px;
+}
+
+/* 老 WebView（安卓 Chrome 90–110）不认 color-mix：上面写了 color-mix 的声明里有 var()，解析时总算合法、盖掉前面的普通颜色，
+   到算值时才失效（变成初始值，底色没了）。所以普通颜色放在这里，只在不认 color-mix 时生效。mobile-shapes.test 管着：每条带 var() 的 color-mix 在这里都有同选择器同属性的一条。 */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .qum-result[data-status="success"] .qum-result-icon {
+    background: var(--qu-ok-soft);
+  }
+  .qum-result[data-status="error"] .qum-result-icon {
+    background: var(--qu-danger-soft);
+  }
+  .qum-result[data-status="info"] .qum-result-icon {
+    background: var(--qu-fill);
+  }
+  .qum-banner {
+    background: var(--qu-surface-2);
+    border-bottom: var(--qum-hair) solid var(--qu-border);
+  }
+  .qum-toast-action {
+    border-left: 1px solid rgba(128, 128, 128, 0.4);
+  }
+  .qum-toast-action:active {
+    background: rgba(128, 128, 128, 0.25);
+  }
+}
+
+/* 宽屏（Pad、折叠屏展开）：底部面板、操作菜单不铺满整宽，居中，最宽 560 / 420（还是从底下升起，手势、键盘一样） */
+@media (min-width: 600px) {
+  .qum-sheet {
+    width: min(560px, 100%);
+    margin: 0 auto;
+  }
+  .qum-as {
+    width: min(420px, calc(100% - 16px));
+    margin: 0 auto;
+  }
+}

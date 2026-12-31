@@ -1,0 +1,20 @@
+{
+  "name": "memory",
+  "version": 2,
+  "title": "翻牌记忆",
+  "about": "从全背面开始，记住翻开的图案并配对",
+  "main": "main.mjs",
+  "runtime": "node",
+  "arg": "board 填整盘（含格间距）x y 宽 高 行 列，要从全部盖着开始",
+  "match": {
+    "live": {
+      "feed": "frames",
+      "click": [
+        "left"
+      ],
+      "grid": "need",
+      "tick": 65
+    }
+  },
+  "sha256": "2f026c8226dc4c81e5dcf1fcff0f270e193bab095991dce66c27fd11be9ac779"
+}

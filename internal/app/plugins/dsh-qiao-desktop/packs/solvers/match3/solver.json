@@ -1,0 +1,13 @@
+{
+  "name": "match3",
+  "version": 1,
+  "title": "三消",
+  "about": "铺满的图案网格，交换相邻两块，横或竖连成三个以上一样的就消掉、上面的掉下来补；不是点两块一样的去连线",
+  "main": "main.mjs",
+  "runtime": "node",
+  "arg": "不用写参数",
+  "match": {
+    "blocks": true
+  },
+  "sha256": "ee8bd1fae0f9ab6b53e0870a997a22ad99f7c93b8d3271b85d1f384866f004ab"
+}

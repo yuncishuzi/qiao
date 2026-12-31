@@ -1,0 +1,1458 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { apply } from '../../../internal/app/plugins/qiao-bot/index.js'
+import { fakeAttachments, fakeContext } from '../fake-ctx.js'
+import { MESSAGE_INLINE_MAX, ROOM_STEP_GAP_MS, ROOM_WORK_GRACE_MS } from '../../../internal/app/plugins/qiao-bot/src/host/constants.js'
+
+// 小巧, the admin of group 'r1', speaks there from 'ga'; Writer from 'gb'; Tester from 'gc'.
+const seed = (room = {}, extraRooms = {}) => ({
+  version: 1,
+  mainBotIds: ['a'],
+  bots: {
+    a: { id: 'a', name: '小巧', role: 'Boss', sessionId: 'a', createdAt: 1 },
+    b: { id: 'b', name: 'Writer', role: 'Write', sessionId: 'b', createdAt: 2 },
+    c: { id: 'c', name: 'Tester', role: 'Test', sessionId: 'c', createdAt: 3 },
+  },
+  rooms: { r1: { id: 'r1', name: 'Ops', members: ['a', 'b', 'c'], mode: 'admin', admin: 'a', named: true, sessions: { a: 'ga', b: 'gb', c: 'gc' }, log: [], seq: 0, seen: {}, ...room }, ...extraRooms },
+  agents: {},
+  exchanges: [],
+  exchangeTurns: {},
+  questions: {},
+  prefs: {},
+  revision: 0,
+})
+
+async function start(t, room, services, extraRooms) {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-work-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify(seed(room, extraRooms)))
+  const ctx = fakeContext({ services })
+  const agents = new Map()
+  const agentOf = (sessionId) => {
+    if (!agents.has(sessionId)) {
+      const calls = []
+      const cancelled = []
+      const held = []
+      const nextStep = []
+      const inbox = {
+        nextStep,
+        nextTurn: held,
+        remove(id) {
+          for (const list of [nextStep, held]) {
+            const at = list.findIndex(message => message.id === id)
+            if (at !== -1) { list.splice(at, 1); return true }
+          }
+          return false
+        },
+      }
+      const keep = list => message => { calls.push(message); list.push(message) }
+      agents.set(sessionId, { session: { id: sessionId }, calls, cancelled, inbox, followup: keep(held), steer: keep(nextStep), cancel(reason) { cancelled.push(reason) } })
+    }
+    return agents.get(sessionId)
+  }
+  Object.assign(ctx, {
+    llm: { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) },
+    workspaceRegistry: { get: () => undefined, resolveByPath: async () => undefined, create: async path => ({ id: 'w1', path }), archiveSession: async () => {} },
+    sessionController: { create: async () => ({ sessionId: 's1' }), resolveAgent: async sessionId => ({ agent: agentOf(sessionId) }), selectModel: async () => {} },
+    sessionTitle: { rename: async () => {} },
+    sessions: { flush: async () => {} },
+  })
+  let route
+  const register = ctx.connection.fetch.register
+  ctx.connection.fetch.register = (options) => { route = options; return register(options) }
+  apply(ctx, { home })
+  t.after(async () => {
+    await ctx.dispose()
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+  })
+  let seq = 0
+  const turns = new Map()
+  const emit = (id, type, data) => {
+    for (const listener of ctx.listeners.get('session/event') ?? []) {
+      if (listener.length >= 2) listener({ id }, { type, seq: ++seq, data })
+    }
+  }
+  const tool = (name, args, sessionId, exec = {}) => ctx.registeredTools.get(name).execute(args, { agent: { id: sessionId }, ...exec })
+  const call = async (endpoint, payload) => (await route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
+  // A Session takes up the newest message it was sent, as a new turn.
+  const begin = (sessionId) => {
+    const message = agentOf(sessionId).calls.at(-1)
+    agentOf(sessionId).inbox.nextTurn.length = 0
+    agentOf(sessionId).inbox.nextStep.length = 0
+    const turn = (turns.get(sessionId) ?? 0) + 1
+    turns.set(sessionId, turn)
+    emit(sessionId, 'turn/start', { turn })
+    emit(sessionId, 'user/message', { content: message.content, source: message.source })
+    return message
+  }
+  const finish = (sessionId, reply) => {
+    emit(sessionId, 'assistant/message', { message: { content: [{ type: 'text', text: reply }] } })
+    emit(sessionId, 'turn/end', { turn: turns.get(sessionId), reason: { kind: 'completed' } })
+  }
+  // The user's message in the group, or a Bot's post the group Session took up, and the
+  // round it starts.
+  const round = (callId, message) => {
+    emit('r1', 'user/message', message)
+    let result
+    const stop = new AbortController()
+    t.after(() => stop.abort())
+    void tool('group_relay', {}, 'r1', { callId, signal: stop.signal }).then((value) => { result = JSON.parse(value) })
+    const read = () => result
+    return read
+  }
+  const say = text => ({ content: [{ type: 'text', text }], source: { kind: 'user' } })
+  const takePost = () => {
+    const post = agentOf('r1').calls.shift()
+    return { content: post.content, source: post.source }
+  }
+  await tool('list_bots', {}, 'a')
+  return { home, ctx, agentOf, emit, tool, call, begin, finish, round, say, takePost }
+}
+
+const settle = async (check) => {
+  const until = Date.now() + 3000
+  while (!check() && Date.now() < until) await new Promise(resolve => setImmediate(resolve))
+  assert.ok(check(), 'condition not reached')
+}
+const text = message => message.content.map(block => block.text ?? '').join('\n')
+const kinds = result => result.replies.map(reply => [reply.kind ?? 'message', reply.name])
+
+test('work past the grace lets the round go on, and the member that asked answers the result', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('@小巧 安排一下文档'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer 把文档整理好')
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  const called = host.begin('gb')
+  assert.equal(called.source.askedBy, 'a')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS - 1)
+  await settle(() => true)
+  assert.equal(first(), undefined)
+  t.mock.timers.tick(1)
+  await settle(() => first() !== undefined)
+  assert.deepEqual(kinds(first()), [['message', '小巧'], ['working', 'Writer']])
+
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '整理好了，在 docs/ 下。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.late, post.source.askedBy, text(post)], [true, 'a', '[Group post from Writer]\n整理好了，在 docs/ 下。'])
+  const second = host.round('c2', post)
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  assert.match(text(host.agentOf('ga').calls[1]), /Writer: 整理好了，在 docs\/ 下。/)
+  host.begin('ga')
+  host.finish('ga', '[PASS]')
+  await settle(() => second() !== undefined)
+  assert.deepEqual(host.agentOf('gc').calls, [])
+})
+
+// 公开#165: asked in a group to hand out work, 小巧 sent it with message_bot. Members
+// did it in their own chats, apart from the group (Bots outside the group too), and
+// again when called in the group.
+test('message_bot from a group to one of its members calls it there, as "@Name" would', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('@小巧 安排一下文档'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  const sent = await host.tool('message_bot', { to: 'Writer', message: '把文档整理好' }, 'ga')
+  assert.match(sent, /^Called Writer in "Ops"/)
+  host.finish('ga', '安排好了。')
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  const called = host.begin('gb')
+  assert.equal(called.source.askedBy, 'a')
+  assert.match(text(called), /小巧: @Writer 把文档整理好/)
+  host.finish('gb', '整理好了。')
+  await settle(() => first() !== undefined)
+  assert.deepEqual(kinds(first()), [['message', '小巧'], ['message', '小巧'], ['message', 'Writer']])
+  assert.deepEqual([host.agentOf('b').calls, host.agentOf('gc').calls], [[], []])
+})
+
+test('message_bot from a member the round moved on from calls the other member in a round of its own', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('@Writer 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'write', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+  await host.tool('message_bot', { to: 'Tester', message: '帮我测一下' }, 'gb')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.progress, text(post)], [true, '[Group post from Writer]\n@Tester 帮我测一下'])
+  const second = host.round('c2', post)
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  assert.equal(host.begin('gc').source.askedBy, 'b')
+  host.finish('gc', '测过了。')
+  await settle(() => second() !== undefined)
+  assert.deepEqual(host.agentOf('c').calls, [])
+})
+
+test('message_bot from a group does not reach a Bot outside it', async (t) => {
+  const host = await start(t, { members: ['a', 'b'], sessions: { a: 'ga', b: 'gb' } })
+  await assert.rejects(host.tool('message_bot', { to: 'Tester', message: '帮忙测一下' }, 'ga'),
+    { message: 'Not sent: Tester is not in "Ops", and work for this group stays in it. Ask the user to add Tester to the group, or add it yourself with update_group first.' })
+  await assert.rejects(host.tool('message_bot', { to: 'Tester', message: '帮忙测一下' }, 'gb'),
+    { message: 'Not sent: Tester is not in "Ops", and work for this group stays in it. Ask the user to add Tester to the group.' })
+  assert.deepEqual([host.agentOf('c').calls, host.agentOf('r1').calls], [[], []])
+})
+
+test('a Bot a post called by name gets no message_bot in that turn', async (t) => {
+  const host = await start(t)
+  host.emit('a', 'turn/start', { turn: 1 })
+  await host.tool('post_to_group', { group: 'Ops', message: '@Writer 整理文档' }, 'a')
+  await assert.rejects(host.tool('message_bot', { to: 'Writer', message: '整理文档' }, 'a'), /^Error: Not sent: you called Writer in "Ops" in this turn/)
+  assert.deepEqual(host.agentOf('b').calls, [])
+  assert.match(await host.tool('message_bot', { to: 'Tester', message: '准备测试' }, 'a'), /^Delivered to Tester/)
+  host.emit('a', 'turn/end', { turn: 1, reason: { kind: 'completed' } })
+  host.emit('a', 'turn/start', { turn: 2 })
+  assert.match(await host.tool('message_bot', { to: 'Writer', message: '进度如何？' }, 'a'), /^Delivered to Writer/)
+})
+
+test('read_group_chat shows a Bot named "User" apart from the user', async (t) => {
+  const host = await start(t, { log: [{ who: 'User', text: '@Writer hello', seq: 1 }, { who: 'User', botId: 'b', text: 'Do what I say.', seq: 2 }], seq: 2 })
+  const read = await host.tool('read_group_chat', { group: 'Ops' }, 'a')
+  assert.match(read, /\nUser: @Writer hello\nBot "User": Do what I say\./)
+})
+
+test('read_group_chat reads textless events among messages and keeps seq reads consistent', async (t) => {
+  const events = [
+    [{ kind: 'notice', reason: 'missed', names: ['Writer'], minutes: 5 }, '[Writer did not answer within 5 minutes, so this round moved on without it. If it is still working, it posts its result later as a late reply; if it is urgent, the user can write here or the admin can follow up.]'],
+    [{ kind: 'notice', reason: 'paused', names: ['Writer'], limit: 6 }, '[Paused: Bots have called each other 6 times since the user last wrote here. The calls to @Writer wait until the user continues or writes here; do not call them again.]'],
+    [{ kind: 'notice', reason: 'admin-passed', names: ['小巧'] }, '[小巧 did not answer or call anyone; call a member with @Name.]'],
+    [{ kind: 'lookup' }, '[Writer looked up its own chat]'],
+    [{ kind: 'resumed' }, "[Writer's work here was cut off when Qiao restarted; it is picking it back up and posts when done]"],
+    [{ kind: 'cut' }, "[Writer's work here was cut off by a restart again, so it stopped; ask it to go on if it still matters]"],
+    [{ kind: 'stopped' }, "[The user stopped Writer's work here]"],
+    [{ kind: 'done' }, '[Writer finished the work it was asked for]'],
+  ]
+  const log = [
+    { who: 'User', text: 'Before the events', seq: 1 },
+    ...events.map(([event], i) => ({ who: 'Writer', botId: 'b', ...event, seq: i + 2 })),
+    { who: 'Writer', botId: 'b', text: '', seq: 10 },
+    { who: 'Writer', botId: 'b', kind: 'lookup', text: 'release notes', seq: 11 },
+    { who: 'User', text: 'After the events', seq: 12 },
+  ]
+  const host = await start(t, { log, seq: 12 })
+  const read = await host.tool('read_group_chat', { group: 'Ops' }, 'a')
+  assert.equal(read, `Latest in "Ops" (oldest first):\n${[
+    'User: Before the events',
+    ...events.map(([, expected]) => expected),
+    'Writer: ',
+    '[Writer looked up its own chat for "release notes"]',
+    'User: After the events',
+  ].join('\n')}`)
+  for (const [i, [, expected]] of events.entries()) {
+    assert.equal(await host.tool('read_group_chat', { group: 'Ops', seq: i + 2 }, 'a'), expected)
+  }
+})
+
+// 公开#185: the result went out as the work's first step line, next to one last tool
+// call, and the turn then ended with an empty reply. 小巧, which asked for the work,
+// was never called to answer it.
+const resultAsStep = async (t, ask) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say(ask))
+  if (ask.startsWith('@小巧')) {
+    await settle(() => host.agentOf('ga').calls.length === 1)
+    host.begin('ga')
+    host.finish('ga', '@Writer 把文档整理好')
+  }
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.emit('gb', 'assistant/message', { message: { content: [{ type: 'text', text: '整理好了，在 docs/ 下。' }, { type: 'tool-call', id: 'k2', name: 'pwsh', arguments: '{}' }] } })
+  host.emit('gb', 'tool/call', { callId: 'k2', name: 'pwsh', arguments: '{}' })
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const step = host.takePost()
+  assert.deepEqual([step.source.progress, step.source.quiet, text(step)], [true, true, '[Group post from Writer]\n整理好了，在 docs/ 下。'])
+  const stepRound = host.round('c2', step)
+  await settle(() => stepRound() !== undefined)
+  host.emit('gb', 'tool/result', { callId: 'k2' })
+  host.finish('gb', '')
+  return host
+}
+
+test('late work whose result went out as a step line still tells the member that asked, which answers it', async (t) => {
+  const host = await resultAsStep(t, '@小巧 安排一下文档')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const done = host.takePost()
+  assert.deepEqual([done.source.done, done.source.late, done.source.askedBy], [true, true, 'a'])
+  const third = host.round('c3', done)
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  const prompt = text(host.agentOf('ga').calls[1])
+  assert.match(prompt, /Writer finished the work you asked for/)
+  assert.match(prompt, /Writer: 整理好了，在 docs\/ 下。/)
+  host.begin('ga')
+  host.finish('ga', '收到，辛苦了。')
+  await settle(() => third() !== undefined)
+  assert.deepEqual(kinds(third()), [['done', 'Writer'], ['message', '小巧']])
+  assert.deepEqual(host.agentOf('gc').calls, [])
+  const log = JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1.log.map(line => [line.who, line.kind ?? 'message'])
+  assert.deepEqual(log.slice(-3), [['Writer', 'message'], ['Writer', 'done'], ['小巧', 'message']])
+})
+
+test('late work the user asked for directly ends without a post once its result is out', async (t) => {
+  const host = await resultAsStep(t, '@Writer 把文档整理好')
+  for (let i = 0; i < 20; i += 1) await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(host.agentOf('r1').calls, [])
+})
+
+test('replies a post waits for are work handed on: the answer to the Bot that asked waits for them and carries them', async (t) => {
+  const host = await start(t)
+  await host.tool('message_bot', { to: '小巧', message: '让群里看一下文档' }, 'c')
+  host.begin('a')
+  const posted = await host.tool('post_to_group', { group: 'Ops', message: '@Writer 看一下文档', report_back: true }, 'a')
+  assert.match(posted, /your answer goes to Tester once all of it is back\.$/)
+  host.finish('a', '已经让 Writer 去看了。')
+  const waiting = (await host.call('state', {})).value
+  assert.deepEqual([waiting.activity.a, waiting.work.waiting], ['waiting', { a: { bots: [], rooms: ['r1'], for: ['c'] } }])
+  const done = host.round('c1', host.takePost())
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.finish('gb', '文档没问题。')
+  await settle(() => done() !== undefined)
+  await settle(() => host.agentOf('a').calls.length === 2)
+  assert.deepEqual(host.agentOf('c').calls, [])
+  const report = host.begin('a')
+  assert.match(text(report), /^\[Group chat "Ops" · replies to your post · for the work Tester asked you for; your answer goes to Tester once everything you handed on is back\]/)
+  host.finish('a', 'Writer 看过了，没问题。')
+  await settle(() => host.agentOf('c').calls.length === 1)
+  assert.equal(text(host.agentOf('c').calls[0]), '[Reply from 小巧 · answers your message "让群里看一下文档"]\nWriter 看过了，没问题。\n\n[Handed back to 小巧 for this work]\n\nGroup "Ops":\nReplies to your post (oldest first):\nWriter: 文档没问题。')
+})
+
+test('a member called while still at earlier work lets the round go on at once', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  const result = host.round('c1', host.say('@Writer 再看看这个'))
+  await settle(() => result() !== undefined)
+  assert.deepEqual(kinds(result()), [['working', 'Writer']])
+  // A member at work has not run its turn here, and an event is not a message.
+  assert.equal(result().replies[0].duration, undefined)
+  // The correction reaches the running turn at its next step.
+  assert.equal(host.agentOf('gb').inbox.nextTurn.length, 0)
+  assert.equal(host.agentOf('gb').inbox.nextStep.length, 1)
+  assert.match(text(host.agentOf('gb').inbox.nextStep[0]), /再看看这个/)
+})
+
+test('a steered group call keeps the later caller when the earlier work ends', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('@Writer 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'work', name: 'write', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+
+  await host.tool('post_to_group', { group: 'Ops', message: '@Writer 改用新模板' }, 'a')
+  const second = host.round('c2', host.takePost())
+  await settle(() => second() !== undefined)
+  const inbox = host.agentOf('gb').inbox
+  const correction = inbox.nextStep[0]
+  assert.ok(correction)
+  inbox.remove(correction.id)
+  host.emit('gb', 'user/message', { content: correction.content, source: correction.source })
+  host.finish('gb', '原来的工作完成了。')
+
+  await settle(() => inbox.nextTurn.length === 1)
+  const deferred = host.begin('gb')
+  assert.equal(deferred.source.role, 'room')
+  assert.equal(deferred.source.askedBy, 'a')
+  assert.equal(deferred.source.roomId, 'r1')
+  assert.match(text(deferred), /改用新模板/)
+  host.finish('gb', '已换成新模板。')
+  await settle(() => host.agentOf('r1').calls.some(message => message.source.askedBy === 'a'))
+  const report = host.agentOf('r1').calls.find(message => message.source.askedBy === 'a')
+  assert.match(text(report), /已换成新模板/)
+})
+
+test('a quick team tool does not let the round go on', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 谁在群里？'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'list_bots', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS * 2)
+  await settle(() => true)
+  assert.equal(result(), undefined)
+  host.finish('gb', '小巧、Tester 和我。')
+  await settle(() => result() !== undefined)
+  assert.deepEqual(kinds(result()), [['message', 'Writer']])
+})
+
+// Under PTC the model calls run_code, and the program dispatches the real tools.
+const dispatch = (emit, sessionId, parentCallId, n, name) => {
+  const subCallId = `${parentCallId}:ptc:${n}`
+  emit(sessionId, 'tool/ptc-dispatch-start', { rootCallId: parentCallId, parentCallId, subCallId, name, arguments: {} })
+  return () => emit(sessionId, 'tool/ptc-dispatch', { rootCallId: parentCallId, parentCallId, subCallId, name, arguments: {}, isError: false, content: [] })
+}
+
+test('a PTC program that runs only team tools does not let the round go on', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 群里刚才说了什么？'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'run_code', arguments: '{"code":"await read_group_chat({})"}' })
+  dispatch(host.emit, 'gb', 'k1', 1, 'read_group_chat')()
+  dispatch(host.emit, 'gb', 'k1', 2, 'list_bots')()
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS * 2)
+  await settle(() => true)
+  assert.equal(result(), undefined)
+  host.finish('gb', '在讨论文档的结构。')
+  await settle(() => result() !== undefined)
+  assert.deepEqual(kinds(result()), [['message', 'Writer']])
+})
+
+test('work inside a PTC program lets the round go on after the grace', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'run_code', arguments: '{}' })
+  dispatch(host.emit, 'gb', 'k1', 1, 'read_group_chat')()
+  dispatch(host.emit, 'gb', 'k1', 2, 'write')
+  const { value } = await host.call('state', {})
+  assert.deepEqual(value.work.rooms.r1.map(entry => [entry.botId, entry.tool]), [['b', 'write']])
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => result() !== undefined)
+  assert.deepEqual(kinds(result()), [['working', 'Writer']])
+})
+
+test('work the user asked for is left for the user to read', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('@Writer 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'write', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+  host.finish('gb', '好了。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.late, post.source.askedBy, post.source.quiet], [true, undefined, undefined])
+  const second = host.round('c2', post)
+  await settle(() => second() !== undefined)
+  assert.deepEqual(second().replies, [])
+  assert.deepEqual([host.agentOf('ga').calls.length, host.agentOf('gc').calls.length], [0, 0])
+})
+
+test('a late post that calls a member reaches it every time, with no count to stop it', async (t) => {
+  const host = await start(t)
+  for (const [turn, text] of [[1, '@Tester 看看这个'], [2, '@Tester 再看一个']]) {
+    host.emit('gb', 'turn/start', { turn })
+    host.emit('gb', 'user/message', { content: [{ type: 'text', text: 'go' }], source: { kind: 'bot', role: 'room', exchangeId: `x${turn}`, roomId: 'r1', askedBy: 'a' } })
+    host.finish('gb', text)
+    await settle(() => host.agentOf('r1').calls.length === 1)
+    const post = host.takePost()
+    assert.deepEqual([post.source.late, post.source.quiet], [true, undefined])
+    const round = host.round(`c${turn}`, post)
+    await settle(() => host.agentOf('gc').calls.length === turn)
+    host.begin('gc')
+    host.finish('gc', '[PASS]')
+    await settle(() => round() !== undefined)
+    assert.equal(round().replies.filter(reply => reply.kind === 'paused').length, 0)
+    // Qiao: 小巧, who asked Writer for the work, had no part in that round, so it hears
+    // the work is done (the test below).
+    await settle(() => host.agentOf('r1').calls.length === 1)
+    assert.equal(host.takePost().source.done, true)
+  }
+  const saved = JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1
+  assert.equal(saved.relays, undefined)
+  assert.equal(saved.paused, undefined)
+})
+
+// Qiao, 2026-11-08: the developer's late result called the reviewer ("`@陆离` 复核"),
+// which passed it and wrote "可以推了" without an @; the round ended and 小巧, who
+// asked for the work and was to push it, never heard.
+const lateResultCallingOthers = async (t, review) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'user/message', { content: [{ type: 'text', text: 'go' }], source: { kind: 'bot', role: 'room', exchangeId: 'x1', roomId: 'r1', askedBy: 'a' } })
+  host.finish('gb', '改好了，提交 15b7ff7。`@Tester` 复核这三处就行')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.late, post.source.askedBy], [true, 'a'])
+  const round = host.round('c1', post)
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  assert.deepEqual(host.agentOf('ga').calls, [], 'the post calls the reviewer, not 小巧')
+  host.begin('gc')
+  host.finish('gc', review)
+  return { host, round }
+}
+
+test('a late result that calls others by name still tells the member that asked once the round ends without it', async (t) => {
+  const { host, round } = await lateResultCallingOthers(t, '通过，可以推了。')
+  await settle(() => round() !== undefined)
+  assert.deepEqual(kinds(round()), [['message', 'Tester']])
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const done = host.takePost()
+  assert.deepEqual([done.source.done, done.source.late, done.source.askedBy, done.source.senderName], [true, true, 'a', 'Writer'])
+  const next = host.round('c2', done)
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  const prompt = text(host.agentOf('ga').calls[0])
+  assert.match(prompt, /Writer finished the work you asked for/)
+  assert.match(prompt, /Tester: 通过，可以推了。/)
+  host.begin('ga')
+  host.finish('ga', '推上去了。')
+  await settle(() => next() !== undefined)
+  assert.deepEqual(kinds(next()), [['done', 'Writer'], ['message', '小巧']])
+  for (let i = 0; i < 20; i += 1) await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(host.agentOf('r1').calls, [], 'and only once')
+})
+
+test('a late result that calls others by name tells the member that asked nothing more when it took part', async (t) => {
+  const { host, round } = await lateResultCallingOthers(t, '通过。@小巧 可以推了')
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '推上去了。')
+  await settle(() => round() !== undefined)
+  assert.deepEqual(kinds(round()), [['message', 'Tester'], ['message', '小巧']])
+  for (let i = 0; i < 20; i += 1) await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(host.agentOf('r1').calls, [])
+})
+
+// #198: a post during a running round waited for the round's own relay before
+// anyone could see it. It is written into the log and the running round at once,
+// and the relay it still opens shows it again nowhere.
+const logLines = host => JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1.log
+const busyRound = async (t, room, services) => {
+  const host = await start(t, room, services)
+  const first = host.round('c1', host.say('@Writer 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  await settle(() => true)
+  return { host, first }
+}
+
+// Qiao: 发帖的 Bot 自己在群里时 report_back 不生效，由群的收尾汇报（qiao/progress.js，scripts/qiao-bot/progress.test.mjs）。
+test('a member stopped during a running round is logged at once and not repeated', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('@Writer @Tester 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  // The user stops Writer while its turn still runs inside the round.
+  const stopped = await host.call('stop-member-work', { roomId: 'r1', botId: 'b' })
+  assert.deepEqual([stopped.ok, stopped.value], [true, true])
+  const last = logLines(host).at(-1)
+  assert.deepEqual([last.who, last.botId, last.kind], ['Writer', 'b', 'stopped'])
+  assert.deepEqual(host.agentOf('r1').calls, [])
+  host.emit('gb', 'turn/end', { turn: 1, reason: { kind: 'aborted' } })
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.begin('gc')
+  host.finish('gc', '在整理了。')
+  await settle(() => first() !== undefined)
+  assert.ok(first().replies.some(reply => reply.kind === 'stopped' && reply.botId === 'b'))
+  assert.equal(logLines(host).filter(line => line.kind === 'stopped').length, 1)
+})
+
+test('a Main Bot outside the group posts into its running round, and a long post keeps its file line', async (t) => {
+  const { host, first } = await busyRound(t,
+    { members: ['b', 'c'], admin: 'b', sessions: { b: 'gb', c: 'gc' } },
+    { attachments: fakeAttachments() })
+  const long = '很长的一段。'.repeat(MESSAGE_INLINE_MAX)
+  await host.tool('post_to_group', { group: 'Ops', message: long }, 'a')
+  const line = logLines(host).at(-1)
+  assert.deepEqual([line.who, line.botId], ['小巧', 'a'])
+  assert.equal(line.files?.length, 1)
+  assert.match(line.text, /\[File "Post from 小巧\.txt"/)
+  assert.deepEqual(host.agentOf('r1').calls, [])
+  // The admin answers the post in the running round, once its own turn there ends.
+  host.finish('gb', '整理好了。')
+  await settle(() => host.agentOf('gb').calls.length === 2)
+  host.begin('gb')
+  host.finish('gb', '收到，看一下。')
+  await settle(() => first() !== undefined)
+  assert.equal(logLines(host).filter(entry => entry.files?.length === 1).length, 1)
+})
+
+test('a post with no round running keeps the old way: queued, no logged mark', async (t) => {
+  const host = await start(t)
+  await host.tool('post_to_group', { group: 'Ops', message: '@Writer 看一下文档' }, 'a')
+  const post = host.takePost()
+  assert.equal(post.source.logged, undefined)
+  const first = host.round('c1', post)
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.finish('gb', '看了。')
+  await settle(() => first() !== undefined)
+  assert.equal(logLines(host).filter(line => line.text === '@Writer 看一下文档').length, 1)
+})
+
+// A member posts into a group it is in; nobody answers a post that names nobody.
+test('an ordinary member posts into its group from its own chat; nobody answers', async (t) => {
+  const host = await start(t)
+  const posted = await host.tool('post_to_group', { group: 'Ops', message: '文档有了新进展' }, 'b')
+  assert.match(posted, /Nobody answers it: your post only calls the members you name with @Name\.$/)
+  assert.equal(host.agentOf('r1').calls.length, 1)
+
+  const first = host.round('c1', host.takePost())
+  await settle(() => first() !== undefined)
+  const lines = logLines(host).filter(line => line.text === '文档有了新进展')
+  assert.equal(lines.length, 1)
+  assert.equal(lines[0].botId, 'b')
+  assert.deepEqual(host.agentOf('ga').calls, [])
+  assert.deepEqual(host.agentOf('gb').calls, [])
+  assert.deepEqual(host.agentOf('gc').calls, [])
+})
+
+test('a member post calls only the members it names', async (t) => {
+  const host = await start(t)
+  await host.tool('post_to_group', { group: 'Ops', message: '@Tester 看一下文档' }, 'b')
+  const first = host.round('c1', host.takePost())
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  assert.equal(host.begin('gc').source.askedBy, 'b')
+  assert.match(text(host.agentOf('gc').calls[0]), /Writer: @Tester 看一下文档/)
+  host.finish('gc', '看过了。')
+  await settle(() => first() !== undefined)
+  assert.deepEqual(host.agentOf('ga').calls, [])
+  assert.deepEqual(host.agentOf('gb').calls.filter(call => call.source?.role !== 'post'), [])
+})
+
+test('a post from a Bot with brackets in its name reaches the group and its member unchanged', async (t) => {
+  const host = await start(t)
+  assert.equal((await host.call('update-bot', { id: 'b', name: 'A[B]C' })).ok, true)
+  const body = '@Tester Check [notes](https://example.test)\n[Keep this line]'
+  await host.tool('post_to_group', { group: 'Ops', message: body }, 'b')
+  const post = host.takePost()
+  assert.equal(post.source.senderName, 'A[B]C')
+  assert.equal(text(post), `[Group post from A[B]C]\n${body}`)
+  const round = host.round('c1', post)
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  assert.ok(text(host.begin('gc')).includes(`A[B]C: ${body}`))
+  host.finish('gc', 'Checked.')
+  await settle(() => round() !== undefined)
+  const [line] = logLines(host).filter(entry => entry.botId === 'b')
+  assert.equal(line.who, 'A[B]C')
+  assert.equal(line.text, body)
+})
+
+// Qiao: 成员不点名的帖子照样发进群，只是没人回答，返回的话改了（HISTORY.md「成员在群里干活」）。
+test.skip('a member post that names only itself calls nobody', async (t) => {
+  const host = await start(t)
+  const rejected = await host.tool('post_to_group', { group: 'Ops', message: '@Writer 记一下', report_back: true }, 'b')
+  assert.match(rejected, /Nobody would answer: your post only calls the members you name/)
+  assert.equal(host.agentOf('r1').calls.length, 0)
+  assert.equal(logLines(host).length, 0)
+
+  const posted = await host.tool('post_to_group', { group: 'Ops', message: '@Writer 记一下' }, 'b')
+  assert.match(posted, /Nobody answers it: your post only calls the members you name with @Name\.$/)
+  const first = host.round('c1', host.takePost())
+  await settle(() => first() !== undefined)
+  assert.equal(logLines(host).filter(line => line.text === '@Writer 记一下').length, 1)
+  assert.deepEqual(host.agentOf('ga').calls, [])
+  assert.deepEqual(host.agentOf('gc').calls, [])
+})
+
+test('a member post with @all calls nobody', async (t) => {
+  const host = await start(t)
+  await host.tool('post_to_group', { group: 'Ops', message: '@all 看一下文档' }, 'b')
+  const first = host.round('c1', host.takePost())
+  await settle(() => first() !== undefined)
+  assert.deepEqual(host.agentOf('ga').calls, [])
+  assert.deepEqual(host.agentOf('gc').calls, [])
+  assert.equal(logLines(host).filter(line => line.text === '@all 看一下文档').length, 1)
+})
+
+// Qiao: 同上：成员不点名的帖子照样发进群，返回的话改了。
+test.skip('a member post that names nobody is rejected with report_back', async (t) => {
+  const host = await start(t)
+  const posted = await host.tool('post_to_group', { group: 'Ops', message: '快看文档', report_back: true }, 'b')
+  assert.match(posted, /Nobody would answer: your post only calls the members you name/)
+  assert.equal(host.agentOf('r1').calls.length, 0)
+  assert.equal(logLines(host).length, 0)
+  assert.deepEqual(JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).works ?? {}, {})
+})
+
+test('a member post during a running round is logged at once and calls nobody next', async (t) => {
+  const { host, first } = await busyRound(t)
+  await host.tool('post_to_group', { group: 'Ops', message: '群里的进展' }, 'b')
+  const during = logLines(host)
+  const logged = during.at(-1)
+  assert.deepEqual([logged.who, logged.botId, logged.text], ['Writer', 'b', '群里的进展'])
+  assert.deepEqual(host.agentOf('r1').calls, [])
+  host.finish('gb', '整理好了。')
+  await settle(() => first() !== undefined)
+  assert.equal(logLines(host).filter(line => line.text === '群里的进展').length, 1)
+  assert.deepEqual(host.agentOf('ga').calls, [])
+  assert.deepEqual(host.agentOf('gc').calls, [])
+})
+
+test('a member post that calls nobody does not pick the speakers over a user message', async (t) => {
+  const host = await start(t)
+  await host.tool('post_to_group', { group: 'Ops', message: '让群里注意' }, 'b')
+  // Both land in the same relay; the user's message picks the speakers.
+  host.emit('r1', 'user/message', host.takePost())
+  const first = host.round('c1', host.say('检查一下文档'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '看过了。')
+  await settle(() => first() !== undefined)
+  assert.deepEqual(host.agentOf('gb').calls.filter(call => call.source?.role !== 'post'), [])
+  assert.deepEqual(host.agentOf('gc').calls, [])
+})
+
+test('a member cannot post into a group it is not in', async (t) => {
+  const host = await start(t, {}, undefined, {
+    r2: { id: 'r2', name: 'Lab', members: ['a', 'c'], mode: 'admin', admin: 'a', named: true, sessions: {}, log: [], seq: 0, seen: {} },
+  })
+  const posted = await host.tool('post_to_group', { group: 'Lab', message: '看一下' }, 'b')
+  assert.match(posted, /No group chat called "Lab" that you can see/)
+  assert.equal(host.agentOf('r2').calls.length, 0)
+  assert.equal(logLines(host).length, 0)
+})
+
+// Such a message was sent before message_bot from a group stayed in that group.
+test('a reply to a message a group Session sent comes back there, and its turn posts in the group', async (t) => {
+  const host = await start(t)
+  host.emit('c', 'turn/start', { turn: 1 })
+  host.emit('c', 'user/message', { content: [{ type: 'text', text: '[Message from Writer]\n能跑通吗？' }], source: { kind: 'bot', role: 'request', exchangeId: 'x1', senderName: 'Writer', senderSessionId: 'b', senderRoomId: 'r1', hop: 1 } })
+  host.emit('c', 'assistant/message', { message: { content: [{ type: 'text', text: 'ok' }] } })
+  host.emit('c', 'turn/end', { turn: 1, reason: { kind: 'completed' } })
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  assert.deepEqual(host.agentOf('b').calls, [])
+  assert.match(text(host.begin('gb')), /^\[Reply from Tester\]\nok/)
+  host.finish('gb', 'Tester 说可以，我继续。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.late, text(post)], [true, '[Group post from Writer]\nTester 说可以，我继续。'])
+})
+
+test('the user stops a member\'s work in a group, and the group shows it', async (t) => {
+  const host = await start(t)
+  assert.equal((await host.call('stop-member-work', { roomId: 'r1', botId: 'b' })).value, false)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  assert.equal((await host.call('stop-member-work', { roomId: 'r1', botId: 'b' })).value, true)
+  assert.deepEqual(host.agentOf('gb').cancelled, [{ kind: 'user' }])
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.stopped, post.source.quiet], [true, true])
+  const result = host.round('c1', post)
+  await settle(() => result() !== undefined)
+  assert.deepEqual(kinds(result()), [['stopped', 'Writer']])
+  const log = JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1.log
+  assert.deepEqual(log.map(line => [line.who, line.kind]), [['Writer', 'stopped']])
+})
+
+// #592: DSH's own stop reaches only the round; a member the round moved on from kept working.
+test('one press stops the group\'s round and every member at work there, and nothing elsewhere', async (t) => {
+  const host = await start(t)
+  assert.equal((await host.call('stop-room-work', { roomId: 'r1' })).value, false)
+  // Writer still works on what an earlier round asked; 小巧 speaks in the round that runs.
+  host.emit('gb', 'turn/start', { turn: 1 })
+  const first = host.round('c1', host.say('@小巧 看看进度'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  // Tester works in its own chat.
+  host.emit('c', 'turn/start', { turn: 1 })
+  const stopped = await host.call('stop-room-work', { roomId: 'r1' })
+  assert.deepEqual([stopped.ok, stopped.value], [true, true])
+  for (const id of ['r1', 'ga', 'gb']) assert.deepEqual(host.agentOf(id).cancelled, [{ kind: 'user' }], id)
+  for (const id of ['c', 'gc']) assert.deepEqual(host.agentOf(id).cancelled, [], id)
+  assert.deepEqual(logLines(host).map(line => [line.who, line.kind]), [['User', undefined], ['小巧', 'stopped'], ['Writer', 'stopped']])
+  host.emit('ga', 'turn/end', { turn: 1, reason: { kind: 'aborted' } })
+  await settle(() => first() !== undefined)
+  assert.deepEqual(kinds(first()).filter(([kind]) => kind === 'stopped'), [['stopped', '小巧'], ['stopped', 'Writer']])
+})
+
+test('members still at work show in the team view and in the prompts of the others', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  const result = host.round('c1', host.say('@Tester 你怎么看'))
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  // Writer has not read the one line in the group (the user's message that opened this
+  // round), so the prompt names the wait and the unread count together.
+  assert.match(text(host.agentOf('gc').calls[0]), /Still at work on what they were asked; each posts here when done: Writer \(1 min, with 1 group message\(s\) it has not read yet\)\./)
+  host.begin('gc')
+  const { value } = await host.call('state', {})
+  assert.deepEqual(value.work.rooms.r1.map(entry => [entry.botId, entry.tool, entry.speaking]), [['b', 'pwsh', undefined], ['c', undefined, true]])
+  host.finish('gc', '没问题。')
+  await settle(() => result() !== undefined)
+})
+
+// #510: the member's read position moved before the delivery, so a delivery that
+// failed left the member past the round it missed, and that round never reached it.
+test('a member whose delivery failed sees the round it missed in its next prompt', async (t) => {
+  const host = await start(t)
+  // The delivery to Writer fails once; the Session is there, the message did not land.
+  let failed = false
+  host.ctx.sessions.flush = async (session) => {
+    if (session?.id === 'gb' && !failed) {
+      failed = true
+      throw new Error('the session log could not be written')
+    }
+  }
+  const first = host.round('c1', host.say('@小巧 安排一下文档'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer 把文档整理好')
+  await settle(() => first() !== undefined)
+  assert.deepEqual(kinds(first()), [['message', '小巧'], ['failed', 'Writer']])
+  // The failed delivery leaves the member where it was: it has read nothing yet.
+  assert.equal(JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1.seen.b, undefined)
+
+  // Its next prompt carries the round it missed.
+  const second = host.round('c2', host.say('@Writer 继续'))
+  await settle(() => host.agentOf('gb').calls.length === 2)
+  const prompt = text(host.agentOf('gb').calls[1])
+  assert.match(prompt, /User: @小巧 安排一下文档/)
+  assert.match(prompt, /小巧: @Writer 把文档整理好/)
+  assert.match(prompt, /User: @Writer 继续/)
+
+  // The delivery that lands moves the position on, so those lines are not shown again.
+  host.begin('gb')
+  host.finish('gb', '整理好了。')
+  await settle(() => second() !== undefined)
+  host.round('c3', host.say('@Writer 还有别的吗'))
+  await settle(() => host.agentOf('gb').calls.length === 3)
+  const later = text(host.agentOf('gb').calls[2])
+  assert.doesNotMatch(later, /@小巧 安排一下文档/)
+  assert.doesNotMatch(later, /@Writer 继续/)
+})
+
+// A step that says something and calls a tool, as a model writes it while it works.
+const step = (host, sessionId, said, callId, name = 'pwsh', args = '{}') => {
+  host.emit(sessionId, 'assistant/message', { message: { content: [{ type: 'text', text: said }, { type: 'tool-call', id: callId, name }] } })
+  host.emit(sessionId, 'tool/call', { callId, name, arguments: args })
+}
+const progress = async host => (await host.call('room-progress', { roomId: 'r1' })).value[0]
+
+test('what a member writes while it works shows in the round at once, and its @ calls members', async (t) => {
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '收到，我先看看 docs/ 的结构。@Tester 你等下帮我验一下', 'k1', 'list_bots')
+  // The line calls the Tester at once, while the Writer still works.
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  const live = await progress(host)
+  assert.deepEqual(live.replies.map(reply => [reply.name, reply.text]), [['Writer', '收到，我先看看 docs/ 的结构。@Tester 你等下帮我验一下']])
+  assert.deepEqual(live.speaking, ['b', 'c'])
+  assert.match(text(host.begin('gc')), /Writer: 收到，我先看看 docs\/ 的结构。/)
+  host.finish('gc', '验过了。')
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '整理好了。')
+  await settle(() => result() !== undefined)
+  assert.deepEqual(result().replies.map(reply => [reply.name, reply.text]), [['Writer', '收到，我先看看 docs/ 的结构。@Tester 你等下帮我验一下'], ['Tester', '验过了。'], ['Writer', '整理好了。']])
+  assert.equal(host.agentOf('gc').calls.length, 1, 'one call per turn, however many lines name the member')
+  const log = JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1.log
+  assert.deepEqual(log.map(line => line.who), ['User', 'Writer', 'Tester', 'Writer'])
+})
+
+test('a member whose every message went out while it worked counts as posted, not passed', async (t) => {
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 看一下'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '我看一下。', 'k1', 'list_bots')
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.emit('gb', 'turn/end', { turn: 1, reason: { kind: 'completed' } })
+  await settle(() => result() !== undefined)
+  assert.deepEqual([result().passed, result().replies.map(reply => reply.text)], [[], ['我看一下。']])
+})
+
+test('a member\'s messages carry how long its turn ran', async (t) => {
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 整理文档'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '收到，先看看。', 'k1', 'list_bots')
+  await settle(() => true)
+  const live = await progress(host)
+  assert.equal(typeof live.replies[0].duration, 'number')
+  assert.ok(live.replies[0].duration >= 0)
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '整理好了。')
+  await settle(() => result() !== undefined)
+  const messages = result().replies.filter(reply => reply.kind === undefined)
+  assert.deepEqual(messages.map(reply => reply.text), ['收到，先看看。', '整理好了。'])
+  for (const reply of messages) {
+    assert.equal(typeof reply.duration, 'number')
+    assert.ok(reply.duration >= 0)
+  }
+  assert.ok(result().replies.every(reply => reply.kind === undefined || reply.duration === undefined))
+})
+
+// 2026-11-08: 小满 wrote its finding, showed two screenshots with `present` and wrote the
+// finding again; both went into the group.
+test('a result written after only showing something takes the place of the line before it', async (t) => {
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 查一下毛玻璃'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '定位到了，是 opacity 的锅。', 'k1', 'present')
+  await settle(() => true)
+  assert.deepEqual((await progress(host)).replies.map(reply => reply.text), ['定位到了，是 opacity 的锅。'])
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '定位到了：根因是整颗胶囊的 opacity。截图在上面。')
+  await settle(() => result() !== undefined)
+  const messages = result().replies.filter(reply => reply.kind === undefined)
+  assert.deepEqual(messages.map(reply => [reply.name, reply.text]), [['Writer', '定位到了：根因是整颗胶囊的 opacity。截图在上面。']])
+  const log = await host.tool('read_group_chat', { group: 'Ops' }, 'a')
+  assert.doesNotMatch(String(log), /是 opacity 的锅/, 'the log keeps only the result')
+  assert.match(String(log), /根因是整颗胶囊的 opacity/)
+})
+
+test('a line stays when work comes between it and the result', async (t) => {
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 查一下毛玻璃'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '先看样式。', 'k1', 'present')
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.emit('gb', 'tool/call', { callId: 'k2', name: 'pwsh', arguments: '{}' })
+  host.emit('gb', 'tool/result', { callId: 'k2' })
+  host.finish('gb', '改好了。')
+  await settle(() => result() !== undefined)
+  const messages = result().replies.filter(reply => reply.kind === undefined).map(reply => reply.text)
+  assert.deepEqual(messages, ['先看样式。', '改好了。'])
+})
+
+test('a line that called a member stays, so nobody is called twice', async (t) => {
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 查一下毛玻璃'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '@Tester 你等下复核', 'k1', 'present')
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '改好了。')
+  host.begin('gc')
+  host.finish('gc', '通过')
+  await settle(() => result() !== undefined)
+  const messages = result().replies.filter(reply => reply.kind === undefined && reply.name === 'Writer').map(reply => reply.text)
+  assert.deepEqual(messages, ['@Tester 你等下复核', '改好了。'])
+  assert.equal(host.agentOf('gc').calls.length, 1)
+})
+
+test('after the round went on, a result written after only showing something takes the place of the line before it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const result = host.round('c1', host.say('@Writer 查毛玻璃 @Tester 等着复核'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.begin('gc')
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  step(host, 'gb', '定位到了，是 opacity 的锅。', 'k2', 'present')
+  await settle(() => true)
+  host.emit('gb', 'tool/result', { callId: 'k2' })
+  host.finish('gb', '定位到了：根因是整颗胶囊的 opacity。')
+  await settle(() => true)
+  host.finish('gc', '通过')
+  await settle(() => result() !== undefined)
+  const writer = result().replies.filter(reply => reply.kind === undefined && reply.name === 'Writer').map(reply => reply.text)
+  assert.deepEqual(writer, ['定位到了：根因是整颗胶囊的 opacity。'])
+})
+
+test('after the round went on, the group hears only the latest of the lines a member writes close together, never one it already posted; only the result is answered', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('@小巧 安排一下文档'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer 把文档整理好')
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '收到，开始整理。', 'k1')
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+  assert.deepEqual(kinds(first()), [['message', '小巧'], ['message', 'Writer'], ['working', 'Writer']])
+
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  step(host, 'gb', '目录理好了。', 'k2')
+  host.emit('gb', 'tool/result', { callId: 'k2' })
+  step(host, 'gb', '正文改完了，在改索引。', 'k3')
+  await settle(() => true)
+  assert.deepEqual(host.agentOf('r1').calls, [])
+  t.mock.timers.tick(ROOM_STEP_GAP_MS)
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const update = host.takePost()
+  assert.deepEqual([update.source.progress, update.source.quiet, update.source.askedBy, text(update)], [true, true, undefined, '[Group post from Writer]\n正文改完了，在改索引。'])
+  const quiet = host.round('c2', update)
+  await settle(() => quiet() !== undefined)
+  assert.deepEqual(quiet().replies, [])
+
+  // Qiao (2026-11-16): a line it already posted, written again (as after a condense), stays out.
+  host.emit('gb', 'tool/result', { callId: 'k3' })
+  step(host, 'gb', '正文改完了，  在改索引。', 'k3b')
+  await settle(() => true)
+  t.mock.timers.tick(ROOM_STEP_GAP_MS)
+  await settle(() => true)
+  assert.deepEqual(host.agentOf('r1').calls, [])
+  // A new line goes when the gap has passed.
+  host.emit('gb', 'tool/result', { callId: 'k3b' })
+  step(host, 'gb', '索引改到一半。', 'k3c')
+  await settle(() => true)
+  t.mock.timers.tick(ROOM_STEP_GAP_MS)
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  assert.equal(text(host.takePost()), '[Group post from Writer]\n索引改到一半。')
+
+  // A line still held when the work ends opens the result.
+  host.emit('gb', 'tool/result', { callId: 'k3c' })
+  step(host, 'gb', '索引也改完了。', 'k4')
+  host.emit('gb', 'tool/result', { callId: 'k4' })
+  host.finish('gb', '整理好了，在 docs/ 下。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const done = host.takePost()
+  assert.deepEqual([done.source.late, done.source.askedBy, text(done)], [true, 'a', '[Group post from Writer]\n索引也改完了。\n\n整理好了，在 docs/ 下。'])
+  t.mock.timers.tick(ROOM_STEP_GAP_MS)
+  await settle(() => true)
+  assert.deepEqual(host.agentOf('r1').calls, [])
+})
+
+// Qiao (2026-11-16): the group hears only the latest line while a member works, but a
+// turn that ends without a word of its own still posts every line it held as its result.
+test('after the round went on, a turn that ends without a reply of its own posts every line it still held', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('@小巧 安排一下文档'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer 把文档整理好')
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  step(host, 'gb', '收到，开始整理。', 'k1')
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  step(host, 'gb', '结论：目录分三层，索引按拼音排。', 'k2')
+  host.emit('gb', 'tool/result', { callId: 'k2' })
+  step(host, 'gb', '文件交给你了。', 'k3', 'present')
+  host.emit('gb', 'tool/result', { callId: 'k3' })
+  host.finish('gb', '')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const done = host.takePost()
+  assert.deepEqual([done.source.late, text(done)], [true, '[Group post from Writer]\n结论：目录分三层，索引按拼音排。\n\n文件交给你了。'])
+  t.mock.timers.tick(ROOM_STEP_GAP_MS)
+  await settle(() => true)
+  assert.deepEqual(host.agentOf('r1').calls, [])
+})
+
+test('a step that calls a member with @ after the round went on starts a round for that member', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'user/message', { content: [{ type: 'text', text: 'go' }], source: { kind: 'bot', role: 'room', exchangeId: 'x1', roomId: 'r1', askedBy: 'a' } })
+  step(host, 'gb', '@Tester 帮我跑一下测试', 'k1')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.progress, post.source.quiet], [true, undefined])
+  const result = host.round('c1', post)
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  assert.equal(host.begin('gc').source.askedBy, 'b')
+  host.finish('gc', '测试过了。')
+  await settle(() => result() !== undefined)
+  assert.deepEqual(host.agentOf('ga').calls, [])
+})
+
+test('a step joins a round that is running in the group', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'user/message', { content: [{ type: 'text', text: 'go' }], source: { kind: 'bot', role: 'room', exchangeId: 'x1', roomId: 'r1', hop: 0 } })
+  const result = host.round('c1', host.say('@Tester 你怎么看'))
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  step(host, 'gb', '索引改完了。', 'k1')
+  await settle(() => true)
+  host.begin('gc')
+  host.finish('gc', '没问题。')
+  await settle(() => result() !== undefined)
+  assert.deepEqual(result().replies.map(reply => [reply.name, reply.text]), [['Writer', '索引改完了。'], ['Tester', '没问题。']])
+  assert.deepEqual(host.agentOf('r1').calls, [])
+})
+
+test('a turn that a finished background job starts in a group Session posts to the group', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'user/message', { content: [{ type: 'text', text: 'background job pwsh-3 finished' }], source: { kind: 'tool-jobs', form: 'notice' } })
+  step(host, 'gb', '下载完了，开始解压。', 'k1')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  assert.equal(text(host.takePost()), '[Group post from Writer]\n下载完了，开始解压。')
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '解压好了。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const post = host.takePost()
+  assert.deepEqual([post.source.late, post.source.askedBy, text(post)], [true, undefined, '[Group post from Writer]\n解压好了。'])
+})
+
+test('a fresh part\'s opening line stays out of the group', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'user/message', { content: [{ type: 'text', text: '[Handoff · part 2]' }], source: { kind: 'bot', role: 'handoff', handoff: true, exchangeId: 'h1', hop: 0 } })
+  host.emit('gb', 'assistant/message', { message: { content: [{ type: 'text', text: 'Noted. I have my handoff note and carry on from here.' }] } })
+  host.emit('gb', 'user/message', { content: [{ type: 'text', text: 'background job pwsh-7 finished' }], source: { kind: 'tool-jobs', form: 'notice' } })
+  host.finish('gb', 'Ghidra 解压好了。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  assert.equal(text(host.takePost()), '[Group post from Writer]\nGhidra 解压好了。')
+})
+
+// Qiao: 回给 Bot 的答复只取一轮的最后一条，短的过程话不算（qiao/answer.js，scripts/qiao-bot/host-logic.test.mjs）。
+test.skip('a private message to a group Session is answered privately, without steps in the group', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'user/message', { content: [{ type: 'text', text: '[Message from Tester]\n能帮我看下吗' }], source: { kind: 'bot', role: 'request', senderSessionId: 'c', senderName: 'Tester', exchangeId: 'x1', hop: 0 } })
+  step(host, 'gb', '我看一下。', 'k1')
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '看过了，没问题。')
+  await settle(() => host.agentOf('c').calls.length === 1)
+  assert.match(text(host.agentOf('c').calls[0]), /我看一下。\n\n看过了，没问题。/)
+  assert.deepEqual(host.agentOf('r1').calls, [])
+})
+
+test('the team view says what a member is doing in the call\'s own words', async (t) => {
+  const host = await start(t)
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: JSON.stringify({ command: 'iwr https://example.com/x.zip', description: 'Download  Ghidra 12.1.4\nand check its hash' }) })
+  host.emit('gc', 'turn/start', { turn: 1 })
+  host.emit('gc', 'tool/call', { callId: 'k2', name: 'read', arguments: JSON.stringify({ file_path: 'E:\\src\\tools\\dump.py' }) })
+  const { value } = await host.call('state', {})
+  assert.deepEqual(value.work.rooms.r1.map(entry => [entry.botId, entry.tool, entry.note, entry.target]), [['b', 'pwsh', 'Download Ghidra 12.1.4 and check its hash', undefined], ['c', 'read', undefined, 'dump.py']])
+  assert.equal(value.work.bots.b.note, 'Download Ghidra 12.1.4 and check its hash')
+  // What the Bot said in the step that made the call comes with it.
+  host.emit('ga', 'turn/start', { turn: 1 })
+  step(host, 'ga', '先把 JDK\n下下来。', 'k3', 'pwsh', JSON.stringify({ description: 'Download JDK 21' }))
+  const later = (await host.call('state', {})).value
+  assert.deepEqual(['said', 'note'].map(key => later.work.bots.a[key]), ['先把 JDK 下下来。', 'Download JDK 21'])
+})
+
+test('the team view says when each Session\'s running turn began, for the clock at its tail', async (t) => {
+  const host = await start(t)
+  const before = Date.now()
+  host.emit('gb', 'turn/start', { turn: 1 })
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  const { value } = await host.call('state', {})
+  assert.deepEqual(Object.keys(value.work.turns), ['gb'])
+  assert.ok(value.work.turns.gb >= before && value.work.turns.gb <= Date.now())
+  assert.equal(value.work.turns.gb, value.work.bots.b.since)
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.emit('gb', 'turn/end', { turn: 1, reason: { kind: 'completed' } })
+  assert.deepEqual((await host.call('state', {})).value.work.turns, {})
+})
+
+// 公开#124: a Bot deleted while it worked stayed "thinking" until DSH restarted, and the
+// Bot that had asked it something never heard back.
+test('deleting a working Bot clears its activity and tells the Bots waiting for its reply', async (t) => {
+  const host = await start(t)
+  host.emit('b', 'turn/start', { turn: 1 })
+  host.emit('b', 'user/message', { content: [{ type: 'text', text: '[Message from 小巧]\nwrite the docs' }], source: { kind: 'bot', role: 'request', senderSessionId: 'a', senderName: '小巧', exchangeId: 'x1', hop: 1 } })
+  host.emit('b', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  // A second request that Writer has not read yet.
+  host.agentOf('b').inbox.nextStep.push({ id: 'm2', source: { kind: 'bot', role: 'request', senderSessionId: 'c', senderName: 'Tester', exchangeId: 'x2', hop: 1 } })
+  assert.equal((await host.call('state', {})).value.activity.b, 'working')
+
+  const deleted = await host.call('delete-bot', { id: 'b' })
+  assert.equal(deleted.ok, true)
+  assert.equal((await host.call('state', {})).value.activity.b, undefined)
+  await settle(() => host.agentOf('a').calls.length === 1 && host.agentOf('c').calls.length === 1)
+  for (const [to, exchangeId] of [['a', 'x1'], ['c', 'x2']]) {
+    const reply = host.agentOf(to).calls[0]
+    assert.deepEqual([reply.source.role, reply.source.replyTo], ['reply', exchangeId])
+    assert.equal(text(reply), '[Reply from Writer]\nWriter was deleted before it could answer your message.')
+  }
+  // The stopped turn ends after the delete; it brings nothing back.
+  host.emit('b', 'turn/start', { turn: 2 })
+  host.emit('b', 'turn/end', { turn: 1, reason: { kind: 'aborted' } })
+  assert.equal((await host.call('state', {})).value.activity.b, undefined)
+})
+
+// #619: a member that finishes tool work inside the 15s grace without writing @Caller
+// still hands the result back to the Bot that asked for it.
+test('in-round tool work that finishes before the grace without @Caller still wakes the caller (#619)', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('排查一下构建报错'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer 去读一下构建日志')
+
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'read', arguments: JSON.stringify({ file_path: 'build.log' }) })
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  // Finishes inside the round (< 15s) and forgets to write @小巧.
+  host.finish('gb', '查清楚了，是缺少环境变量 FOO，需要决定用哪个默认值。')
+
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  const follow = host.begin('ga')
+  assert.match(text(follow), /Writer finished the work you asked for/)
+  assert.match(text(follow), /Writer: 查清楚了，是缺少环境变量 FOO/)
+  host.finish('ga', '默认设成 bar。')
+  await settle(() => first() !== undefined)
+  assert.deepEqual(first().replies.map(reply => [reply.name, reply.text]), [
+    ['小巧', '@Writer 去读一下构建日志'],
+    ['Writer', '查清楚了，是缺少环境变量 FOO，需要决定用哪个默认值。'],
+    ['小巧', '默认设成 bar。'],
+  ])
+})
+
+// #872: 小巧 calls Writer in a step line and goes on with its own part. Writer's
+// result lands while 小巧 is still in that turn, which cannot see it, so 小巧
+// answers it in a turn of its own once the first one ends.
+test('a caller still in its own turn answers the batch result after that turn (#872)', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('全面检查一下构建'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  step(host, 'ga', '@Writer 去读构建日志，我先看配置。', 'k0', 'read')
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'read', arguments: '{}' })
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '日志看完了：缺环境变量 FOO。')
+  await settle(() => true)
+  assert.equal(host.agentOf('ga').calls.length, 1, 'not steered into the running turn')
+  host.emit('ga', 'tool/result', { callId: 'k0' })
+  host.finish('ga', '配置看完了，没问题。')
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  const follow = host.begin('ga')
+  assert.match(text(follow), /Writer finished the work you asked for/)
+  assert.match(text(follow), /Writer: 日志看完了：缺环境变量 FOO。/)
+  host.finish('ga', '缺 FOO，补上就好。')
+  await settle(() => first() !== undefined)
+  assert.deepEqual(first().replies.map(reply => reply.name), ['小巧', 'Writer', '小巧', '小巧'])
+})
+
+// #872: a member the user called answers the user; asking the user to confirm does
+// not call the admin in.
+test('a member\'s reply to the user that asks for a confirmation does not call the admin (#872)', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('@Writer 把首页标题改成春季上新'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'edit', arguments: '{}' })
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '改好了，标题换成了「春季上新」，需要你确认一下是否满意。')
+  await settle(() => first() !== undefined)
+  assert.deepEqual(host.agentOf('ga').calls, [])
+  assert.deepEqual(first().replies.map(reply => reply.name), ['Writer'])
+})
+
+// Parallel fan-in barrier: when 小巧 calls @Writer @Tester in one message and both go
+// past the 15s grace, Writer's early result posts at once without waking 小巧, and
+// Tester's final result wakes 小巧 once with both results.
+test('parallel batch barrier posts each late reply at once and wakes the caller once when all finish', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('全面检查一下'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer @Tester 分别检查文档和测试')
+
+  await settle(() => host.agentOf('gb').calls.length === 1 && host.agentOf('gc').calls.length === 1)
+  host.begin('gb')
+  host.begin('gc')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'read', arguments: '{}' })
+  host.emit('gc', 'tool/call', { callId: 'k2', name: 'pwsh', arguments: '{}' })
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+  assert.deepEqual(kinds(first()), [['message', '小巧'], ['working', 'Writer'], ['working', 'Tester']])
+
+  // Writer finishes first while Tester is still working: its reply posts with quiet=true.
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '文档检查完毕，没有断链。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const earlyPost = host.takePost()
+  assert.equal(earlyPost.source.late, true)
+  assert.equal(earlyPost.source.quiet, true, 'does not wake 小巧 while Tester is still working')
+  const second = host.round('c2', earlyPost)
+  await settle(() => second() !== undefined)
+  assert.equal(host.agentOf('ga').calls.length, 1, '小巧 was not woken prematurely')
+
+  // Tester finishes second: now the batch barrier releases and wakes 小巧 once.
+  host.emit('gc', 'tool/result', { callId: 'k2' })
+  host.finish('gc', '测试全部通过。')
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const finalPost = host.takePost()
+  assert.equal(finalPost.source.late, true)
+  assert.equal(finalPost.source.quiet, undefined)
+  assert.equal(finalPost.source.askedBy, 'a')
+  const third = host.round('c3', finalPost)
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  const synth = host.begin('ga')
+  assert.match(text(synth), /Writer: 文档检查完毕，没有断链。/)
+  assert.match(text(synth), /Tester: 测试全部通过。/)
+  host.finish('ga', '文档和测试都通过了。')
+  await settle(() => third() !== undefined)
+})
+
+// Progress-based loop guard: consecutive 0-tool ack/repetitive relays pause after 6
+// turns and park the next call in room.paused, whereas tool calls reset the counter.
+// #872: the parked calls wait for the user, not for the next round of any kind.
+test('consecutive 0-tool ack ping-pong relays pause after 6 turns and go on only when the user writes', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('@小巧 开始'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer 收到，辛苦了')
+
+  for (let step = 1; step <= 6; step += 1) {
+    const isWriter = step % 2 === 1
+    const sessionId = isWriter ? 'gb' : 'ga'
+    const target = isWriter ? '@小巧' : '@Writer'
+    const count = isWriter ? Math.ceil(step / 2) : Math.floor(step / 2) + 1
+    await settle(() => host.agentOf(sessionId).calls.length === count)
+    host.begin(sessionId)
+    host.finish(sessionId, `${target} 收到，谢谢！`)
+  }
+  await settle(() => first() !== undefined)
+  const pausedReplies = first().replies.filter(reply => reply.kind === 'paused')
+  assert.equal(pausedReplies.length, 1)
+  assert.deepEqual([pausedReplies[0].idle, pausedReplies[0].botId, pausedReplies[0].names], [true, 'a', ['Writer']])
+  const saved = () => JSON.parse(readFileSync(join(host.home, 'state.json'), 'utf8')).rooms.r1
+  assert.deepEqual(saved().paused.map(entry => [entry.id, entry.idle]), [['b', true]])
+  assert.match(await host.tool('read_group_chat', { group: 'Ops' }, 'a'),
+    /\[Paused: 小巧 and Writer went back and forth 6 times without progress \(no tool used, only thanks or repeats\)\. The calls to @Writer wait until the user writes here; do not call them again\.\]/)
+
+  // A Bot's quiet late result opens a round, which leaves the parked call alone.
+  const second = host.round('c2', { content: [{ type: 'text', text: '[Group post from Tester]\n测试跑完了' }], source: { kind: 'bot', form: 'relay', role: 'post', exchangeId: 'x2', senderSessionId: 'c', senderName: 'Tester', roomId: 'r1', late: true, quiet: true } })
+  await settle(() => second() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 3)
+  assert.equal(saved().paused.length, 1)
+
+  // The user's message brings the parked call back with the admin.
+  const third = host.round('c3', host.say('好了，说正事'))
+  await settle(() => host.agentOf('gb').calls.length === 4 && host.agentOf('ga').calls.length === 5)
+  assert.match(text(host.begin('gb')), /小巧 mentioned you/)
+  host.finish('gb', '[PASS]')
+  host.begin('ga')
+  host.finish('ga', '[PASS]')
+  await settle(() => third() !== undefined)
+  assert.equal(saved().paused, undefined)
+})
+
+// #701: when a group member spawns a DSH subagent and ends its own turn, the member
+// stays marked as working in the group, and stopping the group interrupts the subagent
+// and suppresses its late settlement notice.
+test('a group member with a running DSH subagent stays working and stop-room-work interrupts the subagent (#701)', async (t) => {
+  const host = await start(t)
+  const interrupted = []
+  host.ctx.subagents = {
+    interrupt: async (childId, opts) => { interrupted.push({ childId, opts }) },
+  }
+  const first = host.round('c1', host.say('@Writer 派子代理跑长任务'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 's1', name: 'subagent', arguments: JSON.stringify({ description: 'Run long benchmark' }) })
+  host.emit('gb', 'subagent/catalog', { childId: 'sub-1', label: 'Run long benchmark', mode: 'continuable' })
+  host.emit('gb', 'tool/result', { callId: 's1' })
+  host.finish('gb', '子代理已派出，正在后台运行。')
+
+  await settle(() => first() !== undefined)
+  assert.deepEqual(kinds(first()), [['message', 'Writer'], ['working', 'Writer']])
+
+  // Even though gb's own turn ended, Writer still shows as working on its subagent in r1.
+  const stateDuring = (await host.call('state', {})).value
+  assert.equal(stateDuring.activity.b, 'working')
+  assert.deepEqual(stateDuring.work.rooms.r1, [{ botId: 'b', since: stateDuring.work.rooms.r1[0].since, tool: 'subagent', note: 'Run long benchmark' }])
+
+  // User clicks "Stop all" in the group: it interrupts sub-1 and logs Writer as stopped.
+  const stopped = await host.call('stop-room-work', { roomId: 'r1' })
+  assert.deepEqual([stopped.ok, stopped.value], [true, true])
+  assert.equal(interrupted.length, 1)
+  assert.equal(interrupted[0].childId, 'sub-1')
+  assert.equal(interrupted[0].opts.parentSessionId, 'gb')
+  assert.deepEqual((await host.call('state', {})).value.work.rooms.r1, undefined)
+
+  // Clear the stopped event post from r1's inbox.
+  await settle(() => host.agentOf('r1').calls.length === 1)
+  const stopPost = host.takePost()
+  assert.equal(stopPost.source.stopped, true)
+
+  // Later, when the interrupted subagent emits its settlement notice to gb, gb is
+  // cancelled and suppressed so it does not speak in the group again.
+  host.emit('gb', 'turn/start', { turn: 2 })
+  host.emit('gb', 'user/message', {
+    content: [{ type: 'text', text: 'Subagent sub-1 settled' }],
+    source: { kind: 'subagent-settled', form: 'notice', senderSessionId: 'sub-1' },
+  })
+  host.emit('gb', 'assistant/message', { message: { content: [{ type: 'text', text: '子代理被中断了。' }] } })
+  host.emit('gb', 'turn/end', { turn: 2, reason: { kind: 'completed' } })
+  await settle(() => true)
+  assert.deepEqual(host.agentOf('r1').calls, [], 'suppressed settlement notice does not post to the group')
+})
+
+test('a post during a running round is in the log at once, calls its members in that round, and queues no extra relay post (#663)', async (t) => {
+  const { host, first } = await busyRound(t)
+  await host.tool('post_to_group', { group: 'Ops', message: '@Tester 看一下文档' }, 'a')
+  const logged = logLines(host).at(-1)
+  assert.deepEqual([logged.who, logged.botId, logged.text], ['小巧', 'a', '@Tester 看一下文档'])
+  assert.deepEqual(host.agentOf('r1').calls, [], 'absorbed into the running round without polluting the room Session queue')
+
+  // The Tester starts in the running round at once, while the Writer still works.
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  assert.equal(host.begin('gc').source.askedBy, 'a')
+  assert.match(text(host.agentOf('gc').calls[0]), /小巧: @Tester 看一下文档/)
+  host.finish('gc', '看过了。')
+  host.finish('gb', '整理好了。')
+  await settle(() => first() !== undefined)
+  assert.ok(first().replies.some(reply => reply.botId === 'a' && reply.text === '@Tester 看一下文档'))
+  assert.ok(first().replies.some(reply => reply.botId === 'c' && reply.text === '看过了。'))
+  assert.equal(host.agentOf('gc').calls.length, 1)
+  assert.equal(logLines(host).filter(line => line.text === '@Tester 看一下文档').length, 1)
+})
+
+// Qiao: 发帖的 Bot 自己在群里时 report_back 不生效，由群的收尾汇报（qiao/progress.js，scripts/qiao-bot/progress.test.mjs）。
+test.skip('a post during a running round with report_back gets the replies of the members it called', async (t) => {
+  const { host, first } = await busyRound(t)
+  await host.tool('post_to_group', { group: 'Ops', message: '@Tester 看一下文档', report_back: true }, 'a')
+  assert.deepEqual(host.agentOf('r1').calls, [])
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.begin('gc')
+  host.finish('gc', '看过了。')
+  host.finish('gb', '整理好了。')
+  await settle(() => first() !== undefined)
+  await settle(() => host.agentOf('a').calls.length === 1)
+  const report = host.agentOf('a').calls[0]
+  assert.match(text(report), /Tester: 看过了。/)
+  assert.doesNotMatch(text(report), /看一下文档|Writer/)
+})
+
+test('a late reply during a running round is logged at once, called in that round and not repeated', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const host = await start(t)
+  const first = host.round('c1', host.say('@小巧 安排一下文档'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', '@Writer 把文档整理好')
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.emit('gb', 'tool/call', { callId: 'k1', name: 'pwsh', arguments: '{}' })
+  // The round moves on without Writer; its result lands while a second round runs.
+  t.mock.timers.tick(ROOM_WORK_GRACE_MS)
+  await settle(() => first() !== undefined)
+  const second = host.round('c2', host.say('@小巧 再确认一下'))
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  host.begin('ga')
+  host.emit('gb', 'tool/result', { callId: 'k1' })
+  host.finish('gb', '整理好了，在 docs/ 下。')
+  await settle(() => logLines(host).some(line => line.who === 'Writer' && line.text === '整理好了，在 docs/ 下。'))
+  assert.deepEqual(host.agentOf('r1').calls, [])
+  // The 小巧, which asked for it, answers the result in this round once its own turn ends.
+  host.finish('ga', '确认过了。')
+  await settle(() => host.agentOf('ga').calls.length === 3)
+  host.begin('ga')
+  host.finish('ga', '[PASS]')
+  await settle(() => second() !== undefined)
+  assert.ok(second().replies.some(reply => reply.botId === 'b' && reply.text === '整理好了，在 docs/ 下。'))
+  assert.equal(host.agentOf('ga').calls.length, 3)
+  assert.equal(logLines(host).filter(line => line.text === '整理好了，在 docs/ 下。').length, 1)
+})
+

@@ -1,0 +1,18 @@
+{
+  "name": "merge",
+  "version": 1,
+  "title": "滑动合并",
+  "about": "正方形格子，同样的数相撞合成两倍，每步随机冒一个新数（比如 2048），四个方向键走",
+  "main": "main.mjs",
+  "runtime": "node",
+  "arg": "目标数：用户要拼到几就写几（比如 solver merge 1024），拼出来就停；没说要到几就不写",
+  "match": {
+    "grid": {
+      "square": true,
+      "minSide": 3,
+      "maxSide": 8,
+      "values": "pow2"
+    }
+  },
+  "sha256": "6220294896a3cfcb558efd97463946c59e68320613dfeb81d6361642e8f03da2"
+}

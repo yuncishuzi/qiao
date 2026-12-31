@@ -1,0 +1,12 @@
+- [0] AXWindow subrole=AXStandardWindow "新闻详情 - Google Chrome" bounds=[0.0,0.0,1200.0,900.0]
+  - [1] AXWebArea "新闻详情" url="https://news.example.com/a/123" bounds=[0.0,80.0,1200.0,820.0]
+    - [2] AXGroup subrole=AXLandmarkSearch
+      - [3] AXTextField valueWritable=true "搜索" value=""
+    - [4] AXHeading "发布会现场"
+    - [5] AXGroup
+      - [6] AXWebArea "视频播放器" url="https://player.bilibili.com/player.html?bvid=BV1xx411c7mD" bounds=[200.0,250.0,800.0,450.0]
+        - [7] AXGroup
+          - [8] AXButton "播放"
+          - [9] AXSlider "进度"
+          - [10] AXButton "全屏"
+    - [11] AXStaticText "正文"

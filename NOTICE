@@ -1,0 +1,21 @@
+Qiao (community edition)
+Copyright (c) 2026 iyunci
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation. The full text is in LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See LICENSE for details.
+
+Additional terms under section 7 of that license:
+
+- 7(b): keep this notice, and the "License" entry of Settings > About Qiao with
+  the author named there, in copies and modified versions.
+- 7(c): mark modified versions as changed; do not present them as the original.
+- 7(e): no right to use the names "Qiao" and "小巧", the Q mark or the app icons
+  as trademarks is granted. See TRADEMARK.md.
+
+Code from other projects keeps its own license: see THIRD_PARTY_NOTICES.md.
+A separate commercial license is available: see COMMERCIAL_LICENSE.md.

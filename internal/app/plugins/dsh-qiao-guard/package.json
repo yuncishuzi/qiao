@@ -1,0 +1,14 @@
+{
+  "name": "dsh-qiao-guard",
+  "version": "0.1.0",
+  "description": "宿主拦截危险删除：递归删除或清空用户主目录、桌面、下载、文稿、系统目录，以及这些目录里的宽通配删除，完全权限下也拦。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  }
+}

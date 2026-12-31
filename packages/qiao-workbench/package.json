@@ -1,0 +1,15 @@
+{
+  "name": "qiao-workbench",
+  "private": true,
+  "type": "module",
+  "description": "Qiao 工作台包：每个工作台一个目录，打包、签名后发布到 kb，客户端从云端安装。",
+  "scripts": {
+    "test": "node --test test/*.test.mjs workbenches/*/test/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "new": "node scripts/new.mjs",
+    "pack": "node scripts/pack.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

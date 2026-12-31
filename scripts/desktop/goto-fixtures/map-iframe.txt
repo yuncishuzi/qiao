@@ -1,0 +1,11 @@
+- [0] AXWindow subrole=AXStandardWindow "门店查询 - Google Chrome" bounds=[0.0,0.0,1200.0,900.0]
+  - [1] AXWebArea "门店查询" url="https://www.shop.example.com/stores" bounds=[0.0,80.0,1200.0,820.0]
+    - [2] AXGroup subrole=AXLandmarkSearch
+      - [3] AXTextField valueWritable=true "搜索" value=""
+    - [4] AXHeading "附近门店"
+    - [5] AXGroup
+      - [6] AXWebArea "地图" url="https://map.example.net/embed?key=abc" bounds=[100.0,520.0,1000.0,360.0]
+        - [7] AXGroup
+          - [8] AXTextField valueWritable=true placeholder="搜地点" value=""
+          - [9] AXButton "放大"
+          - [10] AXButton "缩小"

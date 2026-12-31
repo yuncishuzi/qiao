@@ -1,0 +1,28 @@
+{
+  "name": "dsh-qiao-suggest",
+  "version": "0.1.0",
+  "description": "输入预测：一轮回复结束、输入框空着时，用灰字猜用户接下来想说的话，按 → 或 Tab 采用。Agent 模式的输入框由本插件画，Bot 模式的由 dsh-qiao-bot 经本插件的接口取。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

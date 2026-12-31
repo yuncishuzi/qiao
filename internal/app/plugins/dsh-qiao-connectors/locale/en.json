@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qiao connectors",
+    "description": "Connect DingTalk and Feishu so the agent can use them as you; manage connections under Extensions → Connections in the sidebar."
+  }
+}

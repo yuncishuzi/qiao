@@ -1,0 +1,11 @@
+{
+  "name": "qiao-bot-build",
+  "private": true,
+  "type": "module",
+  "description": "Builds qiao-bot's two generated files: office.js (from office/src) and the dsh-qiao-deep-view web plugin (from deep-view/client.mjs). See build/*.mjs.",
+  "dependencies": {
+    "@xmldom/xmldom": "0.9.12",
+    "deep-view": "0.1.0",
+    "esbuild": "0.28.2"
+  }
+}

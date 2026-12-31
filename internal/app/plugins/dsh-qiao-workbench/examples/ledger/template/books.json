@@ -1,0 +1,6 @@
+{
+  "books": [
+    { "id": "default", "name": "我的账本", "createdAt": "2026-12-11" }
+  ],
+  "current": "default"
+}

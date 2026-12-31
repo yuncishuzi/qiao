@@ -1,0 +1,16 @@
+/qiao
+/qiao.exe
+.env
+*.syso
+/bin/
+/build/artifacts/
+/vendor/dsh
+/vendor/dsh-*
+dsh-home/
+.DS_Store
+.dsh/
+.task/
+.agents/
+skills-lock.json
+
+/packages/*/dist/

@@ -1,0 +1,40 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  go:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet -mod=mod ./...
+      - run: go test -mod=mod ./internal/... ./cmd/...
+      - run: cd cmd/qiao-see && go test -mod=mod ./...
+      - name: Windows 也要编得过
+        run: |
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=mod -o /dev/null .
+          GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -mod=mod -o /dev/null .
+  plugins:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/sync-dsh.sh
+      - name: 断网也能用的功能
+        run: vendor/dsh/node --test scripts/offline/offline.test.mjs
+      - name: 模型和设置
+        run: vendor/dsh/node --test scripts/custom-models/*.test.mjs scripts/model/*.test.mjs scripts/local/*.test.mjs scripts/suggest/*.test.mjs scripts/skills/*.test.mjs

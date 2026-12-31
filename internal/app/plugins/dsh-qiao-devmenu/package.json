@@ -1,0 +1,26 @@
+{
+  "name": "dsh-qiao-devmenu",
+  "version": "0.1.0",
+  "description": "开发用的调试菜单：在电脑浏览器里打开 http://127.0.0.1:5190/__qiao_dev/debug，把 App 切到各个页面、各种状态（假数据只在页面显示），打标记带截图。只在开发版（QIAO_DEV_TOOLS=1）里有。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-model-selection"
+      ],
+      "platform": "web"
+    }
+  }
+}

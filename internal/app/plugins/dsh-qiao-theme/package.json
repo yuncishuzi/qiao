@@ -1,0 +1,25 @@
+{
+  "name": "dsh-qiao-theme",
+  "version": "0.1.0",
+  "description": "主题桥：让 dsh 自己的界面（对话区、侧栏、设置、菜单、提示）跟随 qiao-ui 的主题色，经 dsh 的 theme.overrideTokens 换 --dsw-* 令牌。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

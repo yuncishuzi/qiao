@@ -1,0 +1,15 @@
+/* 只管布局：颜色、字号、圆角、按钮、卡片都来自 qiao-ui（__qiao/qiao-ui/components.css），见 design.md */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--qu-bg); }
+body { display: flex; flex-direction: column; }
+.bar { display: flex; gap: var(--qu-s-2); align-items: center; padding: var(--qu-s-3) var(--qu-s-4) 0; }
+.bar input { flex: 1; min-width: 0; }
+.board { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: var(--qu-s-3); padding: var(--qu-s-3) var(--qu-s-4) var(--qu-s-4); overflow-x: auto; }
+.col { display: flex; flex-direction: column; gap: var(--qu-s-2); min-height: 0; padding: var(--qu-s-2) var(--qu-s-3) var(--qu-s-3); border-radius: var(--qu-r-lg); background: var(--qu-fill); }
+.cards { display: flex; flex-direction: column; gap: var(--qu-s-2); overflow-y: auto; min-height: 0; }
+.cards .qu-card { padding: var(--qu-s-3); }
+.cards .qu-card-title { word-break: break-word; }
+.cards .qu-card-foot { margin-top: var(--qu-s-2); justify-content: flex-start; gap: var(--qu-s-1); flex-wrap: wrap; }
+.cards .qu-card-foot .del { margin-left: auto; }
+.add { display: flex; gap: var(--qu-s-2); }
+.add input { flex: 1; min-width: 0; }

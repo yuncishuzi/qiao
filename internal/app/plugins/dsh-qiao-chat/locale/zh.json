@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qiao 对话页",
+    "description": "Agent 模式的对话页换成 Qiao 的样子：工具步骤、消息、代码块、审批、提问和出错提示。"
+  }
+}

@@ -1,0 +1,100 @@
+# 出 macOS、Windows 四个安装包。
+#   推 v<版本> 的标签（要和 app.version 一样）：构建并发布到 Releases
+#   在 Actions 页手动运行：只构建，包在这次运行的附件里，不发布
+# macOS 签名、公证要在仓库 Secrets 里放：MACOS_CERTIFICATE_P12（base64）、MACOS_CERTIFICATE_PASSWORD、
+# APPLE_ID、APPLE_TEAM_ID、APPLE_APP_SPECIFIC_PASSWORD。没有也能构建，用户第一次打开要手动放行。
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # 包从哪里下运行时：默认用 Taskfile.yml 里的地址，仓库变量 RUNTIME_BASE_URL 可以换
+  RUNTIME_BASE_URL: ${{ vars.RUNTIME_BASE_URL }}
+jobs:
+  build:
+    # Windows 包也在 macOS 上交叉编译（不用 cgo），四个包同一套工具
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: darwin, arch: arm64 }
+          - { os: darwin, arch: amd64 }
+          - { os: windows, arch: amd64 }
+          - { os: windows, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: 标签和 app.version 要一样
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(tr -d '[:space:]' < app.version)"
+      - name: 装 Wails（和 go.mod 同一版）
+        run: |
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -mod=mod -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: 构建
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          MATRIX_ARCH: ${{ matrix.arch }}
+          UPDATE_BASE_URL: https://github.com/${{ github.repository }}/releases/download
+        run: |
+          task=package; [ "$MATRIX_OS" = windows ] && task=build
+          args=("ARCH=$MATRIX_ARCH" "UPDATE_BASE_URL=$UPDATE_BASE_URL")
+          [ -n "$RUNTIME_BASE_URL" ] && args+=("RUNTIME_BASE_URL=$RUNTIME_BASE_URL")
+          wails3 task "$MATRIX_OS:$task" "${args[@]}"
+      - name: 打包
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          MATRIX_ARCH: ${{ matrix.arch }}
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash scripts/package-dist.sh "$MATRIX_OS" "$MATRIX_ARCH"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qiao-${{ matrix.os }}-${{ matrix.arch }}
+          path: bin/dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: 发布
+        run: |
+          cd dist
+          test "$(ls | wc -l)" = 6
+          sha256sum * > SHA256SUMS
+          # 先传全再公开：用户看到时文件已经齐了
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Qiao ${GITHUB_REF_NAME#v}" --generate-notes *
+          case "$GITHUB_REF_NAME" in
+            *-*) gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease ;;
+            *) gh release edit "$GITHUB_REF_NAME" --draft=false --latest ;;
+          esac
+      - name: 告诉已安装的应用有新版本
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          printf '{\n  "version": "%s",\n  "updated": "%s"\n}\n' "${GITHUB_REF_NAME#v}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > client.json
+          gh release view client-latest >/dev/null 2>&1 ||
+            gh release create client-latest --prerelease --target "$GITHUB_SHA" --title "应用内更新用" --notes "应用从这里读最新版本号。下载安装包请看 Latest。"
+          gh release upload client-latest client.json --clobber

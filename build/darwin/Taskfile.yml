@@ -1,0 +1,132 @@
+version: '3'
+
+includes:
+  common: ../Taskfile.yml
+
+tasks:
+  build:
+    summary: Builds the macOS binary
+    deps:
+      - task: common:go:mod:tidy
+      - task: common:generate:icons
+    cmds:
+      - go build {{.BUILD_FLAGS}} -o "{{.OUTPUT}}"
+    vars:
+      DEFAULT_OUTPUT: '{{.BIN_DIR}}/{{.APP_NAME}}'
+      OUTPUT: '{{ .OUTPUT | default .DEFAULT_OUTPUT }}'
+      # v3.1.0 把 macOS 私有 API 拆成可选标签 private_mac_apis，不开的话 wailsPrivateSetWebviewTransparent 是空实现，MacBackdropTranslucent 的毛玻璃会消失。
+      BUILD_FLAGS: '{{if eq .DEV "true"}}-mod=mod -tags private_mac_apis -buildvcs=false -gcflags=all="-l"{{else}}-mod=mod -tags production,private_mac_apis -trimpath -buildvcs=false -ldflags="-w -s -X qiao/internal/app.Version={{.APP_VERSION}} -X qiao/internal/app.UpdateBaseURL={{.UPDATE_BASE_URL}} -X qiao/internal/app.RuntimeBaseURL={{.RUNTIME_BASE_URL}} -X qiao/internal/app.Flavor={{.FLAVOR}} -X qiao/internal/app.FlavorBuild={{.FLAVOR_BUILD}}"{{end}}'
+      # FLAVOR=test：测试版（internal/app/flavor.go），和正式版并存：自己的名字、bundle id、数据目录，不自动更新。
+      FLAVOR: '{{.FLAVOR | default ""}}'
+      # FLAVOR_BUILD=<月-日>.<提交短号>：测试版每个包都是同一个版本号，靠它区分（关于页、日志、反馈里显示）。
+      FLAVOR_BUILD: '{{.FLAVOR_BUILD | default ""}}'
+      APP_VERSION:
+        sh: 'tr -d "[:space:]" < app.version 2>/dev/null || echo 0.0.0'
+      UPDATE_BASE_URL: '{{.UPDATE_BASE_URL | default ""}}'
+      RUNTIME_BASE_URL: '{{.RUNTIME_BASE_URL | default ""}}'
+    env:
+      GOOS: darwin
+      CGO_ENABLED: 1
+      GOARCH: '{{.ARCH | default ARCH}}'
+      CGO_CFLAGS: "-mmacosx-version-min=13.5"
+      CGO_LDFLAGS: "-mmacosx-version-min=13.5"
+      MACOSX_DEPLOYMENT_TARGET: "13.5"
+
+  package:
+    summary: Packages the application into a `.app` bundle
+    deps:
+      - task: build
+    cmds:
+      - task: create:app:bundle
+
+  create:app:bundle:
+    summary: Creates a shell-only `.app` bundle
+    cmds:
+      - mkdir -p "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/MacOS"
+      - mkdir -p "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources"
+      - cp build/darwin/icons.icns "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources"
+      - |
+        if [ -f build/darwin/Assets.car ]; then
+          cp build/darwin/Assets.car "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources"
+        else
+          rm -f "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources/Assets.car"
+        fi
+      - rm -rf "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources/dsh-runtime"
+      - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/MacOS"
+      - cp build/darwin/Info.plist "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents"
+      # 测试版（FLAVOR=test）：bundle id 和名字换成自己的，和正式版 Qiao.app 并存（internal/app/flavor.go 同一套值）。
+      - |
+        PLIST="{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Info.plist"
+        if [ "{{.FLAVOR}}" = "test" ]; then
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier app.qiao.community.test" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName Qiao Community 测试版" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Qiao Community 测试版" "$PLIST"
+        elif [ -n "{{.FLAVOR}}" ]; then
+          echo "create:app:bundle: unknown FLAVOR={{.FLAVOR}}" >&2
+          exit 1
+        fi
+      # 识字小程序（cmd/qiao-see，dsh-qiao-desktop 看屏用）和它的模型随 .app 带上（internal/app/desktopsee.go）。
+      # 小程序不用 cgo，按 ARCH 交叉编；签名时单独签（scripts/macos-sign-notarize.sh，build/darwin/qiao-see.entitlements.plist）。
+      # 模型（det-/rec-{tiny,small}.onnx）不在仓库里，由 scripts/fetch-see-models.sh 下载；SEE_MODELS_DIR 可以指向自己的目录，
+      # SEE_MODELS_DIR=none 不带（打出来的包看屏不可用，电脑操作照旧用控件树和截图）。
+      - |
+        APP_DIR="$PWD/{{.BIN_DIR}}/{{.APP_NAME}}.app"
+        rm -f "$APP_DIR/Contents/MacOS/qiao-see"
+        rm -rf "$APP_DIR/Contents/Resources/see-models"
+        (cd cmd/qiao-see && GOOS=darwin GOARCH="{{.SEE_ARCH}}" CGO_ENABLED=0 GOFLAGS=-mod=mod go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$APP_DIR/Contents/MacOS/qiao-see" .)
+        MODELS="{{.SEE_MODELS_DIR}}"
+        MODELS="${MODELS:-${SEE_MODELS_DIR:-}}"
+        if [ "$MODELS" = "none" ]; then
+          echo "create:app:bundle: SEE_MODELS_DIR=none, no text-reading models in this package" >&2
+        else
+          if [ -z "$MODELS" ]; then
+            MODELS="$PWD/{{.BIN_DIR}}/see-models"
+            RUNTIME_BASE_URL="{{.RUNTIME_BASE_URL}}" bash scripts/fetch-see-models.sh "$MODELS"
+          fi
+          for f in det-tiny.onnx rec-tiny.onnx det-small.onnx rec-small.onnx; do
+            [ -f "$MODELS/$f" ] || { echo "create:app:bundle: $MODELS/$f is missing" >&2; exit 1; }
+          done
+          mkdir -p "$APP_DIR/Contents/Resources/see-models"
+          cp "$MODELS"/det-tiny.onnx "$MODELS"/rec-tiny.onnx "$MODELS"/det-small.onnx "$MODELS"/rec-small.onnx "$APP_DIR/Contents/Resources/see-models/"
+        fi
+      - |
+        RUNTIME_SRC="{{.DSH_RUNTIME_DIR}}"
+        if [ -n "$RUNTIME_SRC" ] && [ -d "$RUNTIME_SRC" ]; then
+          mkdir -p "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources/dsh-runtime"
+          cp -R "$RUNTIME_SRC"/. "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Resources/dsh-runtime/"
+        fi
+      - codesign --force --deep --sign - "{{.BIN_DIR}}/{{.APP_NAME}}.app"
+    vars:
+      FLAVOR: '{{.FLAVOR | default ""}}'
+      DSH_RUNTIME_DIR: '{{.DSH_RUNTIME_DIR | default ""}}'
+      SEE_MODELS_DIR: '{{.SEE_MODELS_DIR | default ""}}'
+      SEE_ARCH: '{{.ARCH | default ARCH}}'
+
+  run:
+    cmds:
+      - mkdir -p "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/MacOS"
+      - mkdir -p "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/Resources"
+      - cp build/darwin/icons.icns "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/Resources"
+      - |
+        if [ -f build/darwin/Assets.car ]; then
+          cp build/darwin/Assets.car "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/Resources"
+        else
+          rm -f "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/Resources/Assets.car"
+        fi
+      - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/MacOS"
+      - cp "build/darwin/Info.dev.plist" "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/Info.plist"
+      # 识字用的模型：下不到也照样启动，只是看屏不可用
+      - |
+        if RUNTIME_BASE_URL="{{.RUNTIME_BASE_URL}}" bash scripts/fetch-see-models.sh "$PWD/{{.BIN_DIR}}/see-models"; then
+          mkdir -p "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/Resources/see-models"
+          cp "{{.BIN_DIR}}"/see-models/*.onnx "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/Resources/see-models/"
+        fi
+      - codesign --force --deep --sign - "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app"
+      - '"{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/MacOS/{{.APP_NAME}}"'
+
+  sign:
+    summary: Signs the .app with Developer ID (uses `wails3 setup`)
+    deps:
+      - task: package
+    cmds:
+      - wails3 tool sign --input "{{.BIN_DIR}}/{{.APP_NAME}}.app" {{.CLI_ARGS}}

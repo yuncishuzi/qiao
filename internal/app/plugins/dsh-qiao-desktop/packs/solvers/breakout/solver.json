@@ -1,0 +1,23 @@
+{
+  "name": "breakout",
+  "version": 3,
+  "title": "弹球打砖",
+  "about": "左右键移动挡板反弹小球",
+  "main": "main.mjs",
+  "runtime": "node",
+  "arg": "board 填画布 x y 宽 高",
+  "match": {
+    "live": {
+      "feed": "frames",
+      "keys": [
+        "left",
+        "right"
+      ],
+      "grid": "none",
+      "tick": 16,
+      "timed": true,
+      "pixels": 2048
+    }
+  },
+  "sha256": "7b4070cf39b7b823484ab71bdf74f1f68c3180723df7130bf14b7eccc30cace5"
+}

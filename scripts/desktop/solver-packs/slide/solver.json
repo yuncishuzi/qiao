@@ -1,0 +1,10 @@
+{
+  "name": "slide",
+  "version": 1,
+  "title": "数字华容道",
+  "about": "正方形格子里是 1 到 格数−1 的数、正好一个空格，点空格旁边的数把它滑进空格，排成从小到大、空格在最后",
+  "main": "main.mjs",
+  "runtime": "node",
+  "arg": "不用写参数",
+  "match": { "grid": { "square": true, "minSide": 3, "maxSide": 5, "values": "int", "oneEmpty": true } }
+}

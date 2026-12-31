@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客户跟进</title>
+<!-- Qiao 的配色、零件和图标（跟着 Qiao 的明暗、主题色）：样式照 design.md 用零件拼，style.css 只管布局 -->
+<link rel="stylesheet" href="__qiao/qiao-ui/tokens.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/components.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/icons.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="qu-scope">
+<div id="app" class="app" data-view="list">
+  <section class="main">
+    <header class="top">
+      <div class="qu-page-head">
+        <div class="qu-page-head-titles"><h1 class="qu-page-head-title">客户跟进</h1></div>
+        <div class="qu-page-head-actions">
+          <button id="import" class="qu-btn" data-variant="ghost" data-size="sm" type="button">导入</button>
+          <button id="export" class="qu-btn" data-variant="ghost" data-size="sm" type="button">导出</button>
+          <button id="add" class="qu-btn" data-variant="primary" data-size="sm" type="button">新客户</button>
+        </div>
+      </div>
+      <div class="row qu-form" data-size="sm">
+        <input id="q" type="search" placeholder="搜索客户、公司、标签" aria-label="搜索客户">
+        <div id="view" class="qu-seg" data-size="sm" role="radiogroup" aria-label="视图">
+          <button class="qu-seg-item" type="button" role="radio" data-value="list" aria-checked="true">列表</button>
+          <button class="qu-seg-item" type="button" role="radio" data-value="board" aria-checked="false">看板</button>
+        </div>
+      </div>
+      <div class="row filters qu-form" data-size="sm">
+        <div id="scope" class="qu-seg" data-size="sm" role="radiogroup" aria-label="范围"></div>
+        <select id="stage" aria-label="阶段"></select>
+        <select id="tag" aria-label="标签"></select>
+        <select id="sort" aria-label="排序">
+          <option value="next">按下次跟进</option>
+          <option value="updated">按最近更新</option>
+          <option value="name">按名称</option>
+        </select>
+      </div>
+    </header>
+    <div id="list" class="list"></div>
+    <div id="board" class="board"></div>
+  </section>
+  <aside id="detail" class="detail" aria-label="客户详情"></aside>
+</div>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

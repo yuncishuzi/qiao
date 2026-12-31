@@ -1,0 +1,40 @@
+{
+  "id": "board",
+  "label": "看板",
+  "folder": "看板",
+  "pitch": "和你一起排任务",
+  "hints": [
+    "看板",
+    "任务",
+    "排期",
+    "待办"
+  ],
+  "ui": "ui/index.html",
+  "files": [
+    "board.json"
+  ],
+  "notes": [
+    "数据在项目里的 board.json：columns[].cards[]（id、title、note），改完界面会自己刷新。",
+    "收到「〔看板〕tidy（整理）」时，按附带的要求整理 board.json（去重、按优先级排、把做完的挪到「做完」），没写要求就按常识整理。"
+  ],
+  "icon": "lucide:kanban",
+  "actions": {
+    "tidy": {
+      "label": "整理",
+      "confirm": "none",
+      "args": {
+        "note": "text?"
+      }
+    }
+  },
+  "tools": {
+    "add_card": {
+      "description": "往看板加一张卡片（自动生成 id、放进指定的列），回新卡片的 id。要加卡片时用它，不要自己改 board.json。",
+      "args": {
+        "title": "string",
+        "column": "string?",
+        "note": "string?"
+      }
+    }
+  }
+}

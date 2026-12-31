@@ -1,0 +1,15 @@
+- [0] AXWindow subrole=AXStandardWindow "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！ - Google Chrome" bounds=[101.0,52.0,1200.0,1366.0]
+  - AXGroup selected=false "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！ - Google Chrome" url="https://www.jd.com/"
+    - [2] AXGroup subrole=AXApplicationGroup selected=false
+      - [4] AXTextField selected=false valueWritable=true selectionWritable=true "地址和搜索栏" = "jd.com" placeholder="在 Google 中搜索，或输入网址"
+    - [9] AXWebArea focused expanded=false selected=false "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！" url="https://www.jd.com/" bounds=[101.0,139.0,1200.0,1279.0]
+      - [10] AXGroup expanded=false selected=false
+        - [11] AXGroup expanded=false selected=false
+          - [78] AXGroup expanded=false selected=false
+            - [79] AXGroup expanded=false selected=false
+              - [87] AXGroup expanded=false selected=false
+                - [92] AXGroup expanded=false selected=false
+                  - [93] AXGroup expanded=false selected=false
+                    - [94] AXGroup expanded=false selected=false
+                      - [95] AXGroup expanded=false selected=false
+                        - [111] AXTextField expanded=false selected=false valueWritable=true selectionWritable=true "搜索" value=""

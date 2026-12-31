@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN" data-qu-palette="cocoa" data-qu-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巧克力主题：原来 vs 收窄版</title>
+<link rel="stylesheet" href="../src/tokens.css">
+<link rel="stylesheet" href="../src/components.css">
+<style>
+  html, body { margin: 0; background: #e6e6e6; }
+  body { padding: 28px 32px 60px; font-family: var(--qu-font); color: #1a1a1a; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .lead { font-size: 13px; color: #555; margin: 0 0 24px; max-width: 900px; line-height: 1.6; }
+  .variant { margin-bottom: 36px; }
+  .variant-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .variant-head b { font-size: 15px; }
+  .variant-head span { font-size: 12.5px; color: #555; }
+  .chips { display: flex; gap: 6px; margin-left: auto; }
+  .chips i { width: 16px; height: 16px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.12) inset; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .app { display: grid; grid-template-columns: 190px 1fr; height: 520px; border-radius: 12px; overflow: hidden; background: var(--qu-bg); color: var(--qu-fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-size: 13.5px; line-height: 1.65; }
+  .side { background: var(--qu-surface-2); border-right: 1px solid var(--qu-border); padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .brand { font-weight: 600; font-size: 17px; padding: 0 6px 8px; }
+  .nav { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: var(--qu-r-md); color: var(--qu-fg); font-size: 13px; }
+  .nav svg { width: 14px; height: 14px; color: var(--qu-muted); }
+  .side-label { font-size: 11.5px; color: var(--qu-subtle); padding: 10px 8px 2px; }
+  .sess { padding: 4px 8px 4px 22px; border-radius: var(--qu-r-md); font-size: 13px; display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .sess > :first-child, .sess { overflow: hidden; text-overflow: ellipsis; }
+  .sess small { flex: none; }
+  .sess small { color: var(--qu-subtle); font-size: 11px; }
+  .sess[data-on] { background: var(--qu-fill); }
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .head { display: flex; align-items: center; gap: 10px; padding: 10px 20px 0; font-weight: 500; }
+  .head small { color: var(--qu-subtle); font-weight: 400; font-size: 12px; }
+  .tabs { display: flex; gap: 18px; padding: 6px 20px 0; border-bottom: 1px solid var(--qu-border); font-size: 13px; }
+  .tabs span { padding-bottom: 6px; color: var(--qu-muted); }
+  .tabs span[data-on] { color: var(--qu-primary); box-shadow: inset 0 -2px var(--qu-primary); }
+  .flow { flex: 1; overflow: hidden; padding: 14px 28px 0; display: flex; flex-direction: column; gap: 8px; }
+  .flow p { margin: 0; }
+  .flow ul { margin: 0; padding-left: 18px; }
+  .bubble-row { display: flex; justify-content: flex-end; }
+  .act { display: flex; align-items: center; gap: 6px; color: var(--qu-muted); font-size: 12.5px; }
+  .act svg { width: 13px; height: 13px; }
+  .seat { padding: 6px 20px 10px; }
+  .card { padding: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
+  .card .qu-composer-body { padding: 0 14px 8px; color: var(--qu-subtle); }
+  .bar { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px; }
+  .bar .sp { flex: 1; }
+  .stats { text-align: center; font-size: 12px; color: var(--qu-subtle); padding-top: 6px; }
+  /* 聚焦态（页面上只能有一个真聚焦）：照 .qu-composer:focus-within 画出来，两套各一份 */
+  .now .card { border-color: color-mix(in srgb, var(--qu-primary) 55%, var(--qu-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--qu-primary) 14%, transparent), var(--qu-shadow-card); }
+  .calm .card { border-color: color-mix(in srgb, var(--qu-primary) 32%, var(--qu-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--qu-primary) 7%, transparent), var(--qu-shadow-card); }
+</style>
+</head>
+<body class="qu-scope">
+<h1>巧克力主题：原来 vs 收窄版（已采用）</h1>
+<p class="lead">每行左浅右深。上面是原来的巧克力，下面是收窄版（已写进 tokens.css）：主题色不变，只把底色、填充（行内代码、选中行）、边框、文字的色调收成几乎不带色的暖灰，输入框聚焦时的描边和光圈淡一些。暖色只留在按钮、链接、选中态这些强调的地方。</p>
+<div id="root"></div>
+<script src="../vendor/react.production.min.js"></script>
+<script src="../vendor/react-dom.production.min.js"></script>
+<script src="../src/qiao-ui.js"></script>
+<script>
+(function () {
+  const ui = window.createQiaoUI(React, ReactDOM);
+  const h = React.createElement;
+  const I = ui.Icons;
+
+  // 收窄版：几乎不带色的暖灰（色相仍偏暖，饱和度压到很低），主色沿用巧克力
+  const CALM_LIGHT = { "--qu-bg": "#fcfcfb", "--qu-surface": "#ffffff", "--qu-surface-2": "#f6f5f4", "--qu-fill": "#efedeb", "--qu-hover": "rgba(0,0,0,.04)", "--qu-press": "rgba(0,0,0,.07)", "--qu-border": "#ebe9e6", "--qu-border-strong": "#d8d5d1", "--qu-control-border": "#8a8580", "--qu-fg": "#1d1b1a", "--qu-muted": "#57534f", "--qu-subtle": "#6b6662" };
+  const CALM_DARK = { "--qu-bg": "#161514", "--qu-surface": "#1d1c1b", "--qu-surface-2": "#252321", "--qu-fill": "#2e2c2a", "--qu-hover": "rgba(255,255,255,.06)", "--qu-press": "rgba(255,255,255,.1)", "--qu-border": "#34312f", "--qu-border-strong": "#4b4744", "--qu-control-border": "#7a746f", "--qu-fg": "#eeebe8", "--qu-muted": "#bdb7b2", "--qu-subtle": "#948e89" };
+  // 原来（0.9.1 及以前）的巧克力：米白底、米色填充、棕调文字。收窄版已写进 tokens.css（0.10.0，用户 12-03 选定）。
+  const OLD_LIGHT = { "--qu-bg": "#fdfaf7", "--qu-surface": "#ffffff", "--qu-surface-2": "#f8f3ee", "--qu-fill": "#f1e9e1", "--qu-hover": "rgba(80,40,20,.04)", "--qu-press": "rgba(80,40,20,.07)", "--qu-border": "#efe7de", "--qu-border-strong": "#ddd0c2", "--qu-control-border": "#94806f", "--qu-fg": "#2a1d16", "--qu-muted": "#5f4b3f", "--qu-subtle": "#725d50" };
+  const OLD_DARK = { "--qu-bg": "#17110d", "--qu-surface": "#1f1712", "--qu-surface-2": "#2a2019", "--qu-fill": "#33281f", "--qu-hover": "rgba(255,235,215,.06)", "--qu-press": "rgba(255,235,215,.1)", "--qu-border": "#3a2d24", "--qu-border-strong": "#54433a", "--qu-control-border": "#806d5f", "--qu-fg": "#f3eae2", "--qu-muted": "#cbb9aa", "--qu-subtle": "#9d8a7b" };
+  const VARIANTS = [
+    { key: "now", name: "原来", desc: "米白底、米色填充、棕调文字，聚焦描边较浓", light: OLD_LIGHT, dark: OLD_DARK },
+    { key: "calm", name: "收窄版（已采用）", desc: "暖灰底和填充、近中性文字，主题色只在强调处；聚焦描边淡一些", light: CALM_LIGHT, dark: CALM_DARK }
+  ];
+
+  const code = (t) => h("code", { className: "qu-code" }, t);
+  function Mock() {
+    return h("div", { className: "app" },
+      h("div", { className: "side" },
+        h("div", { className: "brand" }, "Qiao"),
+        h(ui.Button, { block: true, icon: h(I.Plus) }, "新会话"),
+        h("div", { className: "nav", style: { marginTop: 8 } }, h(I.Search), "搜索"),
+        h("div", { className: "nav" }, h(I.Plugin), "扩展"),
+        h("div", { className: "nav" }, h(I.Database), "知识库"),
+        h("div", { className: "nav" }, h(I.Clock), "自动化任务"),
+        h("div", { className: "side-label" }, "项目"),
+        h("div", { className: "nav" }, h(I.Folder), "巧 UI"),
+        h("div", { className: "sess", "data-on": "" }, "整理组件说明", h("small", null, "13小时")),
+        h("div", { className: "sess" }, "问候", h("small", null, "16小时")),
+        h("div", { className: "nav" }, h(I.Folder), "默认项目")
+      ),
+      h("div", { className: "main" },
+        h("div", { className: "head" }, "整理 qiao-ui 组件说明", h("small", null, "标准模式")),
+        h("div", { className: "tabs" }, h("span", { "data-on": "" }, "对话"), h("span", null, "轨迹")),
+        h("div", { className: "flow" },
+          h("div", { className: "bubble-row" }, h("div", { className: "qu-bubble" }, "看一下还有没有没提交的改动")),
+          h("div", { className: "act" }, h(I.Search), "搜索 2 次，读了 3 个文件"),
+          h("ul", null,
+            h("li", null, code("git diff"), " 和 ", code("git diff --cached"), " 输出都为空，说明工作区与暂存区都没有改动；"),
+            h("li", null, "之前改的 ", code("README.md"), "、", code("src/tokens.css"), " 已经进入 HEAD；"),
+            h("li", null, code("dist/client.js"), " 是构建产物，被 ", code(".gitignore"), " 忽略。")),
+          h("p", null, "那份 followups 清单要不要提交？建议提交，它属于设计记录。", h("a", { className: "qu-link", href: "#" }, "查看清单"))
+        ),
+        h("div", { className: "seat" },
+          h("div", { className: "qu-composer card" },
+            h("div", { className: "qu-composer-body" }, "发消息或创建任务，/ 调用指令，@ 文件或对话"),
+            h("div", { className: "bar" },
+              h(ui.IconButton, { size: "toolbar", variant: "secondary", label: "添加", icon: h(I.Plus), tooltip: false }),
+              h(ui.Button, { size: "toolbar", variant: "ghost", icon: h(I.Edit), iconRight: h(I.ChevronDown) }, "项目内修改"),
+              h(ui.Button, { size: "toolbar", variant: "ghost", icon: h(I.Database) }, "知识库"),
+              h("span", { className: "sp" }),
+              h(ui.Button, { size: "toolbar", variant: "ghost", iconRight: h(I.ChevronDown) }, "自动"),
+              h(ui.IconButton, { size: "toolbar", variant: "secondary", tone: "primary", label: "发送", icon: h(I.Send), tooltip: false })
+            )
+          ),
+          h("div", { className: "stats" }, "5 轮 27 步 · 187 tok/s · 1.1M tok · 缓存命中 95% · 上下文 10%")
+        )
+      )
+    );
+  }
+
+  function Cell(props) {
+    const v = props.v, dark = props.dark;
+    return h("div", { "data-qu-palette": "cocoa", "data-qu-mode": dark ? "dark" : "light", className: "qu-scope " + v.key, style: dark ? v.dark : v.light }, h(Mock));
+  }
+  const sw = (v, k, dark, fallback) => (dark ? v.dark : v.light)[k] || fallback;
+  function App() {
+    return h("div", null, VARIANTS.map((v) =>
+      h("div", { key: v.key, className: "variant" },
+        h("div", { className: "variant-head" },
+          h("b", null, v.name), h("span", null, v.desc),
+          h("div", { className: "chips" },
+            h("i", { style: { background: sw(v, "--qu-bg", false, "#fdfaf7") } }),
+            h("i", { style: { background: sw(v, "--qu-fill", false, "#f1e9e1") } }),
+            h("i", { style: { background: sw(v, "--qu-border-strong", false, "#ddd0c2") } }),
+            h("i", { style: { background: "#96502c" } }),
+            h("i", { style: { background: sw(v, "--qu-bg", true, "#17110d") } }))
+        ),
+        h("div", { className: "pair" }, h(Cell, { v: v }), h(Cell, { v: v, dark: true }))
+      )
+    ));
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+})();
+</script>
+</body>
+</html>

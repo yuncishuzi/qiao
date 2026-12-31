@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN" data-qu-palette="dusk" data-qu-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>默认主题变体对比</title>
+<link rel="stylesheet" href="../src/tokens.css">
+<link rel="stylesheet" href="../src/components.css">
+<style>
+  html, body { margin: 0; background: #e9e9e9; }
+  body { padding: 28px 32px 60px; font-family: var(--qu-font); color: #1a1a1a; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .lead { font-size: 13px; color: #555; margin: 0 0 24px; }
+  .variant { margin-bottom: 36px; }
+  .variant-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .variant-head b { font-size: 15px; }
+  .variant-head span { font-size: 12.5px; color: #555; }
+  .chips { display: flex; gap: 6px; margin-left: auto; }
+  .chips i { width: 16px; height: 16px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.12) inset; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .app { display: grid; grid-template-columns: 180px 1fr; height: 330px; border-radius: 12px; overflow: hidden; background: var(--qu-bg); color: var(--qu-fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-size: var(--qu-fs-md); }
+  .side { background: var(--qu-surface-2); border-right: 1px solid var(--qu-border); padding: 14px 8px; display: flex; flex-direction: column; gap: 10px; }
+  .side-label { font-size: 11.5px; color: var(--qu-subtle); padding: 0 8px; }
+  .main { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .title { font-size: 17px; font-weight: 600; }
+  .sub { color: var(--qu-muted); font-size: 12.5px; }
+  .card { background: var(--qu-surface); border: 1px solid var(--qu-border); border-radius: 10px; padding: 4px 12px; }
+  .line { display: flex; align-items: center; justify-content: space-between; min-height: 38px; border-bottom: 1px solid var(--qu-border); }
+  .line:last-child { border-bottom: 0; }
+  a.link { color: var(--qu-primary); text-decoration: var(--qu-link-underline); font-size: 12.5px; }
+</style>
+</head>
+<body class="qu-scope">
+<h1>默认主题：几个方向并排看</h1>
+<p class="lead">每行左浅右深。界面一样，只换主色和底色。第一行是现在的落霞。</p>
+<div id="root"></div>
+<script src="../vendor/react.production.min.js"></script>
+<script src="../vendor/react-dom.production.min.js"></script>
+<script src="../src/qiao-ui.js"></script>
+<script>
+(function () {
+  const ui = window.createQiaoUI(React, ReactDOM);
+  const h = React.createElement;
+  const { useState } = React;
+  const I = ui.Icons;
+
+  // 中性底（不带暖色）：拆掉「米白 + 赭橙」这个组合
+  const NEUTRAL_LIGHT = { "--qu-bg": "#fbfbfb", "--qu-surface": "#ffffff", "--qu-surface-2": "#f5f5f5", "--qu-fill": "#eeeeee", "--qu-border": "#e8e8e8", "--qu-border-strong": "#d8d8d8", "--qu-fg": "#18181a", "--qu-muted": "#5e5e60", "--qu-subtle": "#6e6e70", "--qu-hover": "rgba(0,0,0,.04)", "--qu-press": "rgba(0,0,0,.07)" };
+  const NEUTRAL_DARK = { "--qu-bg": "#18181b", "--qu-surface": "#1f1f23", "--qu-surface-2": "#26262b", "--qu-fill": "#2e2e34", "--qu-border": "#34343a", "--qu-border-strong": "#4a4a52", "--qu-fg": "#ececef", "--qu-muted": "#b4b4bc", "--qu-subtle": "#93939c", "--qu-hover": "rgba(255,255,255,.06)", "--qu-press": "rgba(255,255,255,.1)" };
+  // 偏玫瑰的极淡暖底（檀）
+  const ROSE_LIGHT = { "--qu-bg": "#fcfbfb", "--qu-surface": "#ffffff", "--qu-surface-2": "#f7f5f5", "--qu-fill": "#efecec", "--qu-border": "#ece8e8", "--qu-border-strong": "#dcd5d5", "--qu-fg": "#1e1a1a", "--qu-muted": "#5d5656", "--qu-subtle": "#6f6868" };
+  const ROSE_DARK = { "--qu-bg": "#171415", "--qu-surface": "#1e1a1b", "--qu-surface-2": "#272223", "--qu-fill": "#312b2c", "--qu-border": "#372f30", "--qu-border-strong": "#4f4546", "--qu-fg": "#f1eaea", "--qu-muted": "#c3b6b6", "--qu-subtle": "#968a8a" };
+
+  const pri = (l, ld, d, dd) => [{ "--qu-primary": l, "--qu-primary-deep": ld }, { "--qu-primary": d, "--qu-primary-deep": dd }];
+  const VARIANTS = [
+    { name: "落霞（现在）", desc: "赭橙 + 暖米白底。和 Claude 的品牌配色最像", p: pri("#b85a3a", "#a24a2c", "#e08a68", "#eea184"), light: {}, dark: {} },
+    { name: "落霞 · 中性底", desc: "主色不变，底色换成不带暖色的灰白", p: pri("#b85a3a", "#a24a2c", "#e08a68", "#eea184"), light: NEUTRAL_LIGHT, dark: NEUTRAL_DARK },
+    { name: "朱砂", desc: "更红、更正，像印章的朱红；中性底", p: pri("#b83a2e", "#9f2f24", "#f07b6c", "#f59a8d"), light: NEUTRAL_LIGHT, dark: NEUTRAL_DARK },
+    { name: "檀", desc: "红里带灰褐，偏沉稳；极淡的玫瑰调底", p: pri("#a34a44", "#8c3d38", "#d9938a", "#e4aaa2"), light: ROSE_LIGHT, dark: ROSE_DARK },
+    { name: "赭石", desc: "往棕色走，像矿物颜料；保留暖白底", p: pri("#93562e", "#7c4724", "#d6a074", "#e2b48e"), light: {}, dark: {} }
+  ];
+
+  function Mock(props) {
+    const [on, setOn] = useState(true);
+    const [mode, setMode] = useState("auto");
+    const [sel, setSel] = useState(1);
+    return h("div", { className: "app" },
+      h("div", { className: "side" },
+        h(ui.Button, { variant: "primary", size: "sm", icon: h(I.Plus) }, "新的任务"),
+        h("div", { className: "side-label" }, "最近任务"),
+        h(ui.List, null,
+          ["整理周报", "解决电脑打印问题", "提取页面样式"].map((t, i) => h(ui.ListItem, { key: t, title: t, selected: sel === i, onClick: () => setSel(i) })))
+      ),
+      h("div", { className: "main" },
+        h("div", null, h("div", { className: "title" }, "通用设置"), h("div", { className: "sub" }, "这些设置只影响这台电脑")),
+        h("div", { className: "card" },
+          h("div", { className: "line" }, "开机时在后台启动", h(ui.Switch, { checked: on, onChange: setOn, "aria-label": "开机启动" })),
+          h("div", { className: "line" }, "界面大小", h(ui.Segmented, { size: "sm", value: mode, onChange: setMode, options: [{ value: "auto", label: "标准" }, { value: "l", label: "大" }, { value: "xl", label: "特大" }] })),
+          h("div", { className: "line" }, h("span", null, "用量 ", h(ui.Tag, { tone: "primary" }, "Plus")), h("div", { style: { width: 140 } }, h(ui.Progress, { value: 62 })))
+        ),
+        h("div", { className: "row" },
+          h(ui.Button, { variant: "primary" }, "保存"),
+          h(ui.Button, null, "取消"),
+          h(ui.Checkbox, { defaultChecked: true }, "记住选择"),
+          h("a", { className: "link", href: "#" }, "了解更多")
+        ),
+        h(ui.Input, { placeholder: "搜索任务", defaultValue: "" })
+      )
+    );
+  }
+
+  function Cell(props) {
+    const v = props.v, dark = props.dark;
+    const style = Object.assign({}, dark ? v.dark : v.light, v.p[dark ? 1 : 0]);
+    return h("div", { "data-qu-palette": "dusk", "data-qu-mode": dark ? "dark" : "light", className: "qu-scope", style: style }, h(Mock));
+  }
+
+  function App() {
+    return h("div", null, VARIANTS.map((v) =>
+      h("div", { key: v.name, className: "variant" },
+        h("div", { className: "variant-head" },
+          h("b", null, v.name), h("span", null, v.desc),
+          h("div", { className: "chips" }, h("i", { style: { background: v.p[0]["--qu-primary"] } }), h("i", { style: { background: (v.light["--qu-surface-2"] || "#f8f7f5") } }), h("i", { style: { background: v.p[1]["--qu-primary"] } }), h("i", { style: { background: (v.dark["--qu-bg"] || "#151310") } }))
+        ),
+        h("div", { className: "pair" }, h(Cell, { v: v }), h(Cell, { v: v, dark: true }))
+      )
+    ));
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+})();
+</script>
+</body>
+</html>

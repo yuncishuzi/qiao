@@ -1,0 +1,31 @@
+{
+  "name": "dsh-qiao-chat",
+  "version": "0.1.0",
+  "description": "Qiao 的 Agent 模式对话页：消息列表（工具活动行、用户气泡、思考、代码块）、审批卡、提问卡和输入框上方的出错卡换成 Qiao 的样子。dsh 的对话页照旧当宿主，别的插件往对话区加的东西都还在。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-approval",
+        "@deepseek-ai/dsh-client-ui-user-questions"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

@@ -1,0 +1,50 @@
+version: '3'
+
+vars:
+  APP_NAME: "qiao"
+  BIN_DIR: "bin"
+  UPDATE_BASE_URL: '{{.UPDATE_BASE_URL | default ""}}'
+  # 应用从这里下载运行时和组件（每个组件一个 Release）。换地址只改这一处，scripts/fetch-see-models.sh 里还有一份同样的默认值。
+  RUNTIME_BASE_URL: '{{.RUNTIME_BASE_URL | default "https://github.com/yuncishuzi/qiao-runtime/releases/download"}}'
+  APP_VERSION: '{{.APP_VERSION | default ""}}'
+  GOOS: '{{.GOOS | default OS}}'
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+  darwin: ./build/darwin/Taskfile.yml
+
+tasks:
+  build:
+    summary: Builds the application for the host OS
+    cmds:
+      - task: "{{.GOOS}}:build"
+        vars:
+          DEV: '{{.DEV}}'
+          UPDATE_BASE_URL: '{{.UPDATE_BASE_URL}}'
+          RUNTIME_BASE_URL: '{{.RUNTIME_BASE_URL}}'
+          APP_VERSION: '{{.APP_VERSION}}'
+
+  package:
+    summary: Packages a production build for the host OS
+    cmds:
+      - task: "{{.GOOS}}:package"
+
+
+  dsh-compat:
+    summary: Runs the dsh compatibility suite (task dsh-compat -- [version])
+    cmds:
+      - bash ./scripts/dsh-compat.sh {{.CLI_ARGS}}
+
+  run:
+    summary: Runs the application
+    cmds:
+      - task: "{{.GOOS}}:run"
+
+  dev:
+    summary: Builds with DEV=true and runs
+    cmds:
+      - task: build
+        vars:
+          DEV: "true"
+      - task: run

@@ -1,0 +1,27 @@
+{
+  "name": "dsh-qiao-video",
+  "version": "0.1.0",
+  "description": "让 Agent 和 Bot 看懂视频：按镜头切点取帧拼成带编号的宫格图，本地 SenseVoice 转写台词；支持本地文件和视频网站链接。画面与台词算法移植自 dsh-video-storyboard 0.6.7（github.com/SAOS-3624/dsh-video-storyboard，Apache-2.0），见 NOTICE。",
+  "license": "Apache-2.0 AND AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-tool"
+      ],
+      "platform": "web"
+    }
+  }
+}

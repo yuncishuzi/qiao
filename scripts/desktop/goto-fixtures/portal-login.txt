@@ -1,0 +1,12 @@
+- [0] AXWindow subrole=AXStandardWindow "门户首页 - Google Chrome" bounds=[0.0,0.0,1200.0,900.0]
+  - [1] AXWebArea "门户首页" url="https://portal.example.com/" bounds=[0.0,80.0,1200.0,820.0]
+    - [2] AXGroup subrole=AXLandmarkBanner
+      - [3] AXGroup subrole=AXLandmarkForm
+        - [4] AXTextField valueWritable=true "用户名" value=""
+        - [5] AXTextField subrole=AXSecureTextField valueWritable=true "密码" value=""
+        - [6] AXButton "登录"
+    - [7] AXGroup subrole=AXLandmarkSearch
+      - [8] AXTextField valueWritable=true "搜索" value=""
+    - [9] AXStaticText "今日要闻"
+    - [10] AXGroup
+      - [11] AXWebArea "广告" url="https://ads.example.net/slot" bounds=[0.0,780.0,300.0,100.0]

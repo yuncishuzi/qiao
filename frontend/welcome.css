@@ -1,0 +1,226 @@
+/*
+ * 欢迎窗（知识库 design/qiao-welcome-small：left.html 方案 2 是现在的版式，index.html 各状态，motion.html 动效）：380×480 固定大小的一个小窗口，
+ * 首次安装（install.html）、登录和每次启动的准备（index.html）、卸载（uninstall.html）都画在这里，共用这份样式。
+ * 全部左对齐：左右 28px，按钮、进度条占满内容宽（324px），链接和小字靠左。
+ * 控件用 qiao-ui 组件（qiao-ui.css 的 qu-btn / qu-input / qu-link / qu-check / qu-card 选择卡 / qu-progress / qu-spinner），
+ * 颜色全部来自 qiao-ui 的令牌（tokens.css）；两份都由 scripts/sync-qiao-ui.sh 从组件库复制，不要手改。
+ * 主题用组件库默认的巧克力（html data-qu-palette="cocoa"）；深浅色跟主题设置（html[data-theme]，system 时跟系统
+ * prefers-color-scheme），由 welcome.js 换成 qiao-ui 认的 data-qu-mode。
+ * 这份样式只管小窗自己的版式（页面、品牌块、二维码、底部弹出卡……）和几处尺寸：按钮用 lg（44），输入框跟它一样高。
+ * 下面 --bg、--fill… 只是这份样式里的别名，都指向 --qu-*。Windows 上右上角的 — ✕ 由页面画（welcome.js），
+ * macOS 用系统的红绿灯（隐藏标题栏）。动效：短、轻、不弹跳；系统要求减少动态效果时全部瞬间切换。
+ */
+/* 别名写在 html 上（data-qu-mode 也在 html 上），深浅两套由 tokens.css 按 data-qu-mode 给，这里不再分。 */
+html {
+  --bg: var(--qu-bg); --fill: var(--qu-fg); --muted: var(--qu-subtle); --line: var(--qu-border); --field: var(--qu-surface-2);
+  --err: var(--qu-danger-text); --ok: var(--qu-ok-text);
+  /* 投影色：qiao-ui 没有单独的投影色令牌，用遮罩色（浅色是 28% 的近黑、深色是 50% 的黑）再掺透明。 */
+  --shadow-soft: color-mix(in srgb, var(--qu-scrim) 43%, transparent);
+  --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --t-fast: 140ms; --t: 200ms; --t-slow: 260ms;
+}
+html[data-qu-mode="dark"] { --shadow-soft: color-mix(in srgb, var(--qu-scrim) 90%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t: 1ms; --t-slow: 1ms; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+body {
+  position: relative; color: var(--fill); cursor: default; user-select: none; -webkit-user-select: none;
+  font: 13.5px/1.5 var(--qu-font);
+  /* 没有系统标题栏：页面自己拖窗口；能点的东西不拖。 */
+  --wails-draggable: drag;
+}
+button, input, a, label, pre, .qrwrap, .notes-box, .plug, .ws, .sheet .card, .qu-input { --wails-draggable: no-drag; }
+input { user-select: text; -webkit-user-select: text; }
+button { font-family: inherit; }
+
+/* Windows：右上角页面画的 — ✕（46×32，和系统的一样宽），macOS 不画（系统红绿灯）。 */
+.caps { position: absolute; top: 0; right: 0; z-index: 20; display: flex; --wails-draggable: no-drag; }
+.caps button {
+  width: 46px; height: 32px; border: 0; padding: 0; background: transparent; color: var(--muted);
+  display: grid; place-items: center; cursor: default;
+}
+.caps button:hover { background: color-mix(in srgb, var(--fill) 8%, transparent); color: var(--fill); }
+.caps button.close:hover { background: var(--qu-win-close, #c42b1c); color: var(--qu-win-close-on, #fff); }
+.caps svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.1; fill: none; }
+
+/*
+ * 页面之间切换：旧页淡出上移 4px（140ms ease-in），新页从下方 6px 淡入（200ms）。
+ * 顶边 72px：图标顶端离窗口顶 72px（Windows 32px 的 — ✕ 下面再 40px；macOS 红绿灯下同样 72px）；底边 30px，给左下角的版本号留地方。
+ */
+.page {
+  position: absolute; inset: 0; padding: 72px 28px 30px;
+  display: flex; flex-direction: column; align-items: stretch; text-align: left;
+  opacity: 0; transform: translateY(6px); pointer-events: none;
+  transition: opacity var(--t) var(--ease-out), transform var(--t) var(--ease-out);
+}
+.page.on { opacity: 1; transform: none; pointer-events: auto; }
+.page.leaving { opacity: 0; transform: translateY(-4px); transition-duration: var(--t-fast); transition-timing-function: var(--ease-in); }
+
+/*
+ * 以品牌为主的状态（安装、正在准备、补装组件、出错、卸载）：左上 40px 应用图标，下面 23px 标题和两行灰色介绍（卸载只有标题）。
+ * 品牌块在上方、位置固定，不随底部内容浮动；进度条、按钮这些操作仍贴着窗口底部。
+ */
+.brandblock { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.appicon { width: 40px; height: 40px; display: block; flex: none; fill: var(--fill); filter: drop-shadow(0 4px 10px var(--shadow-soft)); }
+.headline { margin-top: 16px; font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+
+/* 「Qiao」字标：Exo 2 SemiBold 转成的轮廓，和 internal/app/brand.go 的 word 同一份（brand_test 核对），跟着文字颜色。
+   盒子按 1em 字号的字体度量放：viewBox 高 980 = 升部 740 + 降部 240，宽 2006；基线对齐文字基线。 */
+.qiao-word { display: inline-block; width: 2.006em; height: .98em; vertical-align: -.24em; background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2243%20-740%202006%20980%22%3E%3Cpath%20d%3D%22M340%20-703Q419%20-703%20474%20-685.5Q529%20-668%20562.5%20-627Q596%20-586%20611.5%20-517Q627%20-448%20627%20-345Q627%20-243%20611.5%20-173.5Q596%20-104%20562.5%20-63Q529%20-22%20474%20-4.5Q419%2013%20340%2013Q261%2013%20206%20-4.5Q151%20-22%20117.5%20-63Q84%20-104%2068.5%20-173.5Q53%20-243%2053%20-345Q53%20-448%2068.5%20-517Q84%20-586%20117.5%20-627Q151%20-668%20206%20-685.5Q261%20-703%20340%20-703ZM294%2038Q358%2064%20427.5%2080.5Q497%2097%20578%20109L542%20222Q457%20203%20387.5%20171.5Q318%20140%20263%20106L294%2038ZM340%20-601Q281%20-601%20247%20-577.5Q213%20-554%20199%20-498.5Q185%20-443%20185%20-345Q185%20-247%20199%20-191.5Q213%20-136%20247%20-112.5Q281%20-89%20340%20-89Q399%20-89%20432.5%20-112.5Q466%20-136%20480.5%20-191.5Q495%20-247%20495%20-345Q495%20-443%20480.5%20-498.5Q466%20-554%20432.5%20-577.5Q399%20-601%20340%20-601ZM872%20-491L872%200L752%200L752%20-491L872%20-491ZM839%20-704Q875%20-704%20875%20-668L875%20-612Q875%20-576%20839%20-576L785%20-576Q749%20-576%20749%20-612L749%20-668Q749%20-704%20785%20-704L839%20-704ZM1259%20-503Q1318%20-503%201359%20-487.5Q1400%20-472%201420.5%20-435Q1441%20-398%201441%20-333L1441%200L1345%200L1328%20-106L1319%20-120L1319%20-334Q1319%20-373%201301%20-390.5Q1283%20-408%201232%20-408Q1194%20-408%201136.5%20-405Q1079%20-402%201021%20-397L1010%20-480Q1045%20-487%201089%20-492Q1133%20-497%201178%20-500Q1223%20-503%201259%20-503ZM1389%20-302L1388%20-227L1163%20-227Q1133%20-226%201120%20-211Q1107%20-196%201107%20-170L1107%20-143Q1107%20-113%201123%20-98Q1139%20-83%201173%20-83Q1200%20-83%201233%20-93.5Q1266%20-104%201298.5%20-125Q1331%20-146%201357%20-175L1357%20-112Q1347%20-97%201328%20-76.5Q1309%20-56%201281.5%20-36Q1254%20-16%201218.5%20-3Q1183%2010%201140%2010Q1096%2010%201061%20-5.5Q1026%20-21%201006%20-51.5Q986%20-82%20986%20-127L986%20-179Q986%20-237%201024.5%20-269.5Q1063%20-302%201130%20-302L1389%20-302ZM1795%20-503Q1885%20-503%201938.5%20-478Q1992%20-453%202015.5%20-396Q2039%20-339%202039%20-245Q2039%20-151%202015.5%20-94.5Q1992%20-38%201938.5%20-12.5Q1885%2013%201795%2013Q1707%2013%201653.5%20-12.5Q1600%20-38%201576%20-94.5Q1552%20-151%201552%20-245Q1552%20-339%201576%20-396Q1600%20-453%201653.5%20-478Q1707%20-503%201795%20-503ZM1795%20-411Q1751%20-411%201725.5%20-396.5Q1700%20-382%201689%20-346Q1678%20-310%201678%20-245Q1678%20-180%201689%20-144Q1700%20-108%201725.5%20-94Q1751%20-80%201795%20-80Q1840%20-80%201866%20-94Q1892%20-108%201902.5%20-144Q1913%20-180%201913%20-245Q1913%20-310%201902.5%20-346Q1892%20-382%201866%20-396.5Q1840%20-411%201795%20-411Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2243%20-740%202006%20980%22%3E%3Cpath%20d%3D%22M340%20-703Q419%20-703%20474%20-685.5Q529%20-668%20562.5%20-627Q596%20-586%20611.5%20-517Q627%20-448%20627%20-345Q627%20-243%20611.5%20-173.5Q596%20-104%20562.5%20-63Q529%20-22%20474%20-4.5Q419%2013%20340%2013Q261%2013%20206%20-4.5Q151%20-22%20117.5%20-63Q84%20-104%2068.5%20-173.5Q53%20-243%2053%20-345Q53%20-448%2068.5%20-517Q84%20-586%20117.5%20-627Q151%20-668%20206%20-685.5Q261%20-703%20340%20-703ZM294%2038Q358%2064%20427.5%2080.5Q497%2097%20578%20109L542%20222Q457%20203%20387.5%20171.5Q318%20140%20263%20106L294%2038ZM340%20-601Q281%20-601%20247%20-577.5Q213%20-554%20199%20-498.5Q185%20-443%20185%20-345Q185%20-247%20199%20-191.5Q213%20-136%20247%20-112.5Q281%20-89%20340%20-89Q399%20-89%20432.5%20-112.5Q466%20-136%20480.5%20-191.5Q495%20-247%20495%20-345Q495%20-443%20480.5%20-498.5Q466%20-554%20432.5%20-577.5Q399%20-601%20340%20-601ZM872%20-491L872%200L752%200L752%20-491L872%20-491ZM839%20-704Q875%20-704%20875%20-668L875%20-612Q875%20-576%20839%20-576L785%20-576Q749%20-576%20749%20-612L749%20-668Q749%20-704%20785%20-704L839%20-704ZM1259%20-503Q1318%20-503%201359%20-487.5Q1400%20-472%201420.5%20-435Q1441%20-398%201441%20-333L1441%200L1345%200L1328%20-106L1319%20-120L1319%20-334Q1319%20-373%201301%20-390.5Q1283%20-408%201232%20-408Q1194%20-408%201136.5%20-405Q1079%20-402%201021%20-397L1010%20-480Q1045%20-487%201089%20-492Q1133%20-497%201178%20-500Q1223%20-503%201259%20-503ZM1389%20-302L1388%20-227L1163%20-227Q1133%20-226%201120%20-211Q1107%20-196%201107%20-170L1107%20-143Q1107%20-113%201123%20-98Q1139%20-83%201173%20-83Q1200%20-83%201233%20-93.5Q1266%20-104%201298.5%20-125Q1331%20-146%201357%20-175L1357%20-112Q1347%20-97%201328%20-76.5Q1309%20-56%201281.5%20-36Q1254%20-16%201218.5%20-3Q1183%2010%201140%2010Q1096%2010%201061%20-5.5Q1026%20-21%201006%20-51.5Q986%20-82%20986%20-127L986%20-179Q986%20-237%201024.5%20-269.5Q1063%20-302%201130%20-302L1389%20-302ZM1795%20-503Q1885%20-503%201938.5%20-478Q1992%20-453%202015.5%20-396Q2039%20-339%202039%20-245Q2039%20-151%202015.5%20-94.5Q1992%20-38%201938.5%20-12.5Q1885%2013%201795%2013Q1707%2013%201653.5%20-12.5Q1600%20-38%201576%20-94.5Q1552%20-151%201552%20-245Q1552%20-339%201576%20-396Q1600%20-453%201653.5%20-478Q1707%20-503%201795%20-503ZM1795%20-411Q1751%20-411%201725.5%20-396.5Q1700%20-382%201689%20-346Q1678%20-310%201678%20-245Q1678%20-180%201689%20-144Q1700%20-108%201725.5%20-94Q1751%20-80%201795%20-80Q1840%20-80%201866%20-94Q1892%20-108%201902.5%20-144Q1913%20-180%201913%20-245Q1913%20-310%201902.5%20-346Q1892%20-382%201866%20-396.5Q1840%20-411%201795%20-411Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; }
+.lines { margin-top: 8px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+/* 品牌块轮换（welcome.js fillBrandCopy）：标题和介绍一起淡出再淡入；介绍至少占两行，换字时下面的东西不跳。 */
+.brandblock .headline, .brandblock .lines { transition: opacity var(--t-slow) var(--ease-out); }
+.brandblock.swapping .headline, .brandblock.swapping .lines { opacity: 0; transition-timing-function: var(--ease-in); }
+.brandblock .lines { min-height: calc(2em * 1.7); }
+/* 版本号：左下角一行很淡的小字（和内容同一条左边线）；「发现新版本」那页自己写了版本，这里藏起来。 */
+.cornerver {
+  position: absolute; left: 28px; bottom: 9px; z-index: 1; pointer-events: none; text-align: left;
+  color: var(--muted); font-size: 10.5px; line-height: 1; letter-spacing: .02em; font-variant-numeric: tabular-nums;
+  opacity: .5; transition: opacity var(--t) var(--ease-out);
+}
+.cornerver:empty, body[data-page="p-offer"] .cornerver { opacity: 0; }
+
+/*
+ * 登录、无法启动、发现新版本：图标 + 20px 标题（离图标 14px）。平常登录的标题是「你好，我是 Qiao」，
+ * 讲原因的页（登录过期、确认是你本人、选择工作区……）标题就是原因，下面一行说明。
+ */
+.h { margin-top: 14px; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; flex: none; }
+.sub { margin-top: 6px; color: var(--muted); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; flex: none; }
+.sub:empty { display: none; }
+.spacer { flex: 1; min-height: 6px; }
+.col { width: 100%; flex: none; }
+
+/* 按钮是 qiao-ui 的 qu-btn（lg，主按钮占满内容宽 data-block）。进行中（.busy）：文字上移淡出，换成 qu-spinner 转圈；
+   进行中按钮是 disabled 的，但不变淡。 */
+.page .qu-btn, .sheet .qu-btn { position: relative; }
+.qu-btn .lbl { display: inline-block; transition: opacity var(--t-fast), transform var(--t-fast); }
+.qu-btn .spin { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity var(--t-fast); }
+.qu-btn.busy { opacity: 1 !important; }
+.qu-btn.busy .lbl { opacity: 0; transform: translateY(-6px); }
+.qu-btn.busy .spin { opacity: 1; }
+.qu-btn .spin .qu-spinner { width: 16px; height: 16px; }
+
+.where { margin-top: 14px; min-height: 17px; display: flex; justify-content: flex-start; align-items: baseline; gap: 18px; color: var(--muted); font-size: 12px; max-width: 100%; }
+.path { min-width: 0; display: flex; font: 12px/1.4 "Cascadia Mono", ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+.path .head { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.path .tail { flex: none; white-space: nowrap; }
+/* 链接是 qiao-ui 的 qu-link：muted 是灰色小字，默认（主题色）用在「改用扫码」这类主要去处，primary 带下划线。 */
+.qu-link { font-size: 12px; flex: none; white-space: nowrap; }
+.qu-link[data-tone="primary"] { --qu-link-underline: underline; font-size: 13px; font-weight: 500; }
+.links { margin-top: 16px; display: flex; justify-content: flex-start; gap: 18px; font-size: 12px; flex: none; }
+
+/* 结果行（已发送 / 出错）：固定 36 高、文字靠左，出现 / 消失时下面的按钮不跳；文字淡入并下落 3px。 */
+.msg { font-size: 12px; line-height: 1.45; flex: none; overflow-wrap: anywhere; }
+.msg.err { color: var(--err); } .msg.ok { color: var(--ok); }
+.msg.line { height: 36px; display: flex; align-items: center; justify-content: flex-start; }
+.msg span { transition: opacity var(--t) var(--ease-out), transform var(--t) var(--ease-out); }
+.msg span.hide { opacity: 0; transform: translateY(-3px); }
+
+.prog { width: 100%; flex: none; }
+/* 进度条是 qiao-ui 的 qu-progress（sm），减少动态效果也由组件库管。 */
+.step { margin-top: 12px; min-height: 18px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tail36 { height: 36px; flex: none; display: flex; align-items: flex-end; justify-content: flex-start; }
+
+/* 输入框是 qiao-ui 的 qu-input（外层 label，输错时 aria-invalid）；和 lg 按钮一样高、一样的圆角。 */
+.page .qu-input { height: var(--qu-h-lg); border-radius: var(--qu-r-xl); padding: 0 12px; }
+.page .qu-input input { font-size: 13.5px; }
+.stack > * + * { margin-top: 10px; }
+.row { display: flex; gap: 10px; align-items: center; }
+/* 手机号 ⇄ 邮箱：第二行原地交叉淡化（验证码行上移 6px 淡出，密码框从下 6px 淡入），同一个 40px 槽位。 */
+.slot { position: relative; height: var(--qu-h-lg); }
+.slot > * { position: absolute; inset: 0; transition: opacity var(--t) var(--ease-out), transform var(--t) var(--ease-out); }
+.slot > .off { opacity: 0; transform: translateY(6px); pointer-events: none; visibility: hidden; transition: opacity var(--t) var(--ease-out), transform var(--t) var(--ease-out), visibility 0s var(--t); }
+.slot > .gone { opacity: 0; transform: translateY(-6px); pointer-events: none; transition-duration: var(--t-fast); }
+.slot .qu-btn { min-width: 96px; }
+
+.agree { display: flex; justify-content: flex-start; align-items: center; gap: 6px; margin-top: 12px; color: var(--muted); font-size: 11.5px; flex: none; }
+.agree.tick { cursor: pointer; --wails-draggable: no-drag; }
+/* 账号登录页的「已阅读并同意」是 qiao-ui 的 qu-choice + qu-check；文字里夹着链接，文字那层不按组件的上下排。 */
+.agree.qu-choice { align-items: center; gap: 7px; line-height: 1.4; }
+.agree .qu-check { margin: 0; }
+.agree .qu-choice-text { display: block; }
+.agree.tick:focus-visible { outline: 2px solid var(--qu-primary); outline-offset: 2px; border-radius: 4px; }
+.agree a, .sheet a { color: var(--fill); text-decoration: none; cursor: pointer; }
+.agree a:hover, .sheet a:hover { text-decoration: underline; }
+.agree.nudge { animation: nudge 360ms var(--ease-out); }
+@keyframes nudge { 30% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+
+/*
+ * 二维码：白底卡（深色模式也是白底），中间盖 Q。已扫码 / 过期：码淡到 10% 并轻微模糊，勾或「刷新」轻微回弹出现。
+ * 码要深色码点、白底才扫得出来，这块不跟主题：用 qiao-ui 的二维码令牌（--qu-qr-bg / --qu-qr-fg，组件库补上前用原色）。
+ */
+.qrwrap { --qr-bg: var(--qu-qr-bg, #fff); --qr-fg: var(--qu-qr-fg, #15161a); position: relative; width: 168px; height: 168px; flex: none; border-radius: 12px; background: var(--qr-bg); box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; }
+.qrwrap .code { width: 144px; height: 144px; color: var(--qr-fg); transition: opacity var(--t) var(--ease-out), filter var(--t); }
+.qrwrap .code svg { width: 100%; height: 100%; display: block; }
+.qrwrap .code svg path { fill: var(--qr-fg); }
+.qrwrap.faded .code { opacity: .1; filter: blur(1px); }
+.qrwrap .q { position: absolute; width: 30px; height: 30px; border-radius: 7px; background: var(--qr-fg); display: grid; place-items: center; transition: opacity var(--t-fast); }
+.qrwrap .q svg { width: 22px; height: 22px; fill: var(--qr-bg); }
+.qrwrap.faded .q, .qrwrap.empty .q { opacity: 0; }
+.qrwrap .over {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  font-size: 13px; color: var(--qr-fg); opacity: 0; transform: scale(.92); pointer-events: none;
+  transition: opacity var(--t) var(--ease-out), transform var(--t-slow) cubic-bezier(.3, 1.4, .5, 1);
+}
+.qrwrap .over.on { opacity: 1; transform: none; pointer-events: auto; }
+.qrwrap .over.quiet { color: color-mix(in srgb, var(--qr-fg) 55%, var(--qr-bg)); font-weight: 400; }
+/* 码卡上的「刷新」：qu-btn sm，卡片总是白底，颜色用码的深色（深色模式下主题色是浅的，压在白卡上看不清）。 */
+.qrwrap .over .qu-btn { background: var(--qr-fg); color: var(--qr-bg); box-shadow: none; }
+/* 已扫码的勾在白卡上：用浅色主题的成功绿（深色模式下卡片仍是白底）。 */
+.check { width: 34px; height: 34px; border-radius: 50%; background: var(--qu-qr-ok, #1e8e3e); position: relative; flex: none; }
+.check::after { content: ""; position: absolute; left: 12px; top: 7px; width: 8px; height: 15px; border: solid var(--qr-bg, #fff); border-width: 0 2.6px 2.6px 0; transform: rotate(45deg); }
+
+/* 选工作区（单选）、要禁用的插件（多选）：qiao-ui 的选择卡（qu-radio-cards + qu-card，welcome.js choiceCard），一列，多了滚动。 */
+.ws, .plug { grid-template-columns: minmax(0, 1fr); overflow: hidden auto; padding: 2px; margin: -2px; width: calc(100% + 4px); flex-shrink: 1; }
+.ws { max-height: 214px; }
+.plug { max-height: 196px; }
+.ws > .qu-card { padding: 10px 12px; }
+.plug > .qu-card { padding: 8px 10px; }
+.ws .qu-card-head { align-items: center; }
+.card-avatar { display: flex; flex: none; }
+.card-note { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.detail {
+  width: 100%; flex: 0 1 196px; min-height: 0; overflow: auto; margin: 0; padding: 10px 12px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-radius: 10px; background: var(--field); color: var(--fill); font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text;
+}
+
+/* 更新日志：浅灰底、无边框；按类型分组时组名 + 圆点列表，不分组时只有圆点列表；细滚动条（6px，悬停加深）。 */
+.notes-box {
+  margin-top: 18px; flex: 1; min-height: 0; overflow: auto; text-align: left; border-radius: 10px; background: var(--field); padding: 12px 16px;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fill) 18%, transparent) transparent; user-select: text; -webkit-user-select: text;
+}
+.notes-box::-webkit-scrollbar { width: 6px; }
+.notes-box::-webkit-scrollbar-track { background: transparent; }
+.notes-box::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fill) 16%, transparent); border-radius: 99px; }
+.notes-box:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fill) 30%, transparent); }
+.notes-box .grp { font-size: 11.5px; font-weight: 600; color: var(--fill); margin: 10px 0 2px; } .notes-box .grp:first-child { margin-top: 0; }
+.notes-box .note { position: relative; padding-left: 12px; font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.notes-box .note + .note { margin-top: 4px; }
+.notes-box .note::before { content: ""; position: absolute; left: 1px; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); }
+
+/* 「请先阅读并同意」：遮罩 0→32% 淡入，卡片从窗口底部滑上来（260ms）；关时反向、更快。 */
+.sheet { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; pointer-events: none; visibility: hidden; transition: visibility 0s var(--t); }
+.sheet .scrim { position: absolute; inset: 0; background: var(--qu-scrim); opacity: 0; transition: opacity var(--t) var(--ease-out); }
+.sheet .card {
+  position: relative; width: 100%; background: var(--bg); border-radius: 14px 14px 0 0; padding: 22px 28px; text-align: left;
+  transform: translateY(100%); transition: transform var(--t-slow) var(--ease-out); box-shadow: 0 -8px 30px var(--shadow-soft);
+}
+.sheet.on { pointer-events: auto; visibility: visible; transition: none; }
+.sheet.on .scrim { opacity: 1; }
+.sheet.on .card { transform: none; }
+.sheet.closing .scrim { transition-duration: var(--t-fast); }
+.sheet.closing .card { transition: transform var(--t) var(--ease-in); }
+.sheet h4 { margin: 0 0 8px; font-size: 15px; }
+.sheet p { margin: 0 0 16px; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+.msg.err:empty { display: none; }
+
+/* 卸载窗（uninstall.html）：一个 qiao-ui 勾选框（qu-choice + qu-check），下面「卸载」「取消」两个按钮，都占满内容宽、靠左。 */
+.opt.qu-choice { display: flex; margin-bottom: 18px; font-size: 12.5px; color: var(--fill); --wails-draggable: no-drag; }
+#ask { display: flex; flex-direction: column; align-items: stretch; }
+#ask .msg.err { margin: -8px 0 10px; }
+#ask .qu-btn + .qu-btn { margin-top: 10px; }

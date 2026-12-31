@@ -1,0 +1,31 @@
+{
+  "name": "dsh-qiao-composer",
+  "version": "0.1.0",
+  "description": "Qiao 的 Agent 模式输入框：权限、计划模式、附件、排队条、上下文用量换成 qiao-ui，卡片外形和发送按钮换成 Qiao 的样子。dsh 的输入框照旧当宿主，编辑器、@ / 指令、快捷键和别的插件挂在输入框上的东西都不变。",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-permission-presets",
+        "@deepseek-ai/dsh-client-ui-plan",
+        "@deepseek-ai/dsh-client-ui-attachment",
+        "@deepseek-ai/dsh-client-ui-file-drag"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    }
+  }
+}

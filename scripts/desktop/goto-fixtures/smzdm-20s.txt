@@ -1,0 +1,13 @@
+- [0] AXWindow subrole=AXStandardWindow "什么值得买 | 我们的兴趣消费指南" id="SafariWindow?IsSecure=true&UUID=A31CAA8A-FABD-43E7-89D8-2FB272D9F967" bounds=[168.0,232.0,1364.0,1051.0]
+  - AXGroup id="BrowserView?IsPageLoaded=true&WebViewProcessID=6222"
+    - [1] AXScrollArea expanded=false selected=false bounds=[168.0,284.0,1364.0,999.0]
+      - [2] AXWebArea expanded=false selected=false description="什么值得买 | 我们的兴趣消费指南" url="https://www.smzdm.com/" bounds=[168.0,284.0,1347.0,2032.0]
+        - [194] AXGroup subrole=AXLandmarkBanner expanded=false selected=false
+          - [195] AXComboBox expanded=false selected=false valueWritable=true selectionWritable=true "搜索" value="" placeholder="值友的好物"
+          - [204] AXGroup expanded=false selected=false
+            - [205] AXButton expanded=false selected=false "登录"
+  - [606] AXToolbar
+    - [610] AXGroup
+      - AXOpaqueProviderGroup subrole=AXOpaqueProviderList description="标签页栏，1个标签页" id="TabBar?isSeparate=false"
+        - [611] AXRadioButton subrole=AXTabButton valueWritable=false "什么值得买 | 我们的兴趣消费指南" = "1" help="若要与此按钮中的项目交互，请按下Control-Option-Shift-下箭头键。" id="TabBarTab?isNarrow=false&isExpanded=false&tabCount=&isPinned=false&isCluster=false&clusterID=&isActive=true"
+          - [612] AXTextField valueWritable=true selectionWritable=false = "https://www.smzdm.com" description="智能搜索栏" id="WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD"

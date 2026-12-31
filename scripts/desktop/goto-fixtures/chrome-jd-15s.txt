@@ -1,0 +1,30 @@
+- [0] AXWindow subrole=AXStandardWindow "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！ - Google Chrome" bounds=[101.0,52.0,1200.0,1366.0]
+  - AXGroup selected=false "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！ - Google Chrome" url="https://www.jd.com/"
+    - [2] AXGroup subrole=AXApplicationGroup selected=false
+      - [4] AXTextField selected=false valueWritable=true selectionWritable=true "地址和搜索栏" = "jd.com" placeholder="在 Google 中搜索，或输入网址"
+    - [9] AXWebArea focused expanded=false selected=false "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！" url="https://www.jd.com/" bounds=[101.0,139.0,1200.0,1279.0]
+      - [10] AXGroup expanded=false selected=false
+        - [11] AXGroup expanded=false selected=false
+          - [80] AXGroup expanded=false selected=false
+            - [81] AXGroup expanded=false selected=false
+              - [89] AXGroup expanded=false selected=false
+                - [94] AXGroup expanded=false selected=false
+                  - [95] AXGroup expanded=false selected=false
+                    - [96] AXGroup expanded=false selected=false
+                      - [97] AXGroup expanded=false selected=false
+                        - [113] AXTextField expanded=false selected=false valueWritable=true selectionWritable=true "搜索" value=""
+        - [2200] AXGroup expanded=false selected=false
+          - [2202] AXGroup expanded=false selected=false
+            - [2203] AXGroup expanded=false selected=false
+              - [2230] AXGroup expanded=false selected=false
+                - [2231] AXGroup expanded=false selected=false
+                  - [2232] AXWebArea expanded=false selected=false "登录弹框" url="https://passport.jd.com/uc/newPopupLogin?ReturnUrl=https%3A%2F%2Fwww.jd.com%2F&apmAb=a0219.b002356&g=on&hideWechatQQLogin=" bounds=[189.0,648.0,1009.0,421.0]
+                    - [2233] AXGroup expanded=false selected=false
+                      - [2249] AXGroup expanded=false selected=false
+                        - [2254] AXGroup expanded=false selected=false
+                          - [2255] AXGroup expanded=false selected=false
+                            - [2256] AXGroup expanded=false selected=false
+                              - [2265] AXGroup expanded=false selected=false
+                                - [2266] AXTextField expanded=false selected=false valueWritable=true selectionWritable=true value="" placeholder="请输入验证码"
+                              - [2267] AXGroup expanded=false selected=false
+                                - AXButton disabled expanded=false selected=false "登录"

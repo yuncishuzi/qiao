@@ -1,0 +1,488 @@
+/*
+ * qiao-ui 设计令牌。
+ *
+ * 主题 = data-qu-palette × data-qu-mode，两个属性写在同一个元素上（<html> 或 ThemeRoot 的容器）：
+ *   data-qu-palette = cocoa（默认巧克力）| blue 湛蓝 | ink 墨黑 | sandal 檀 | iris 靛蓝 | plum 绛紫 | pink 玫红 | amber 琥珀 | cyan 青蓝 | green 翠绿
+ *   data-qu-mode    = light（默认）| dark
+ *
+ * 结构：浅色 / 深色基础（墨黑）各写全一整套；每个主题只覆盖和基础不同的值。
+ * 默认主题是巧克力（小巧的「巧」）：没写 data-qu-palette 的元素也按巧克力算；要墨黑得明确写 data-qu-palette="ink"。
+ * 任何带主题属性的元素都会重新声明全套颜色，所以深色页面里嵌一块浅色主题也不会串色。
+ * 组件 CSS 只读 --qu-* 变量，不再写「祖先是深色时」这类选择器。
+ */
+
+/* ---------- 尺度（和明暗无关） ---------- */
+:root {
+  /* 圆角 */
+  --qu-r-xs: 2px;
+  --qu-r-sm: 4px;
+  --qu-r-md: 6px;
+  --qu-r-lg: 8px;
+  --qu-r-xl: 12px;
+  --qu-r-2xl: 16px;
+  --qu-r-pill: 9999px;
+
+  /* 间距（4 的倍数） */
+  --qu-s-1: 4px;
+  --qu-s-2: 8px;
+  --qu-s-3: 12px;
+  --qu-s-4: 16px;
+  --qu-s-5: 20px;
+  --qu-s-6: 24px;
+  --qu-s-8: 32px;
+
+  /* 尺寸：控件只有 32 / 28 两档 */
+  --qu-h-md: 32px;
+  --qu-h-sm: 28px;
+  --qu-h-lg: 44px; /* 只给营销页主按钮 */
+  /* 设置行标题那一行的行高：行左边的图标、单选点对着这一行的中线（margin-top = (行高 - 自身高) / 2） */
+  --qu-row-title-lh: 20px;
+
+  /* 字体 */
+  --qu-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --qu-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --qu-fs-xs: 11.5px;
+  --qu-fs-sm: 12.5px;
+  --qu-fs-md: 13px;
+  --qu-fs-lg: 15px;
+  --qu-fs-xl: 18px;
+  /* 行高：整数像素，跟着字号一一对应（--qu-lh-sm 给 --qu-fs-sm 的字，以此类推）。不用 1.5 这类倍数：
+     12.5px × 1.5 = 18.75，块的高度带小数，下面的内容会停在 .5 像素上，块出现、消失时跳半像素（Qiao 桌面录制 R8）。
+     -loose 给说明段落、提示卡、对话框正文这类读的字（原来 1.6–1.7）。 */
+  --qu-lh-xs: 17px;
+  --qu-lh-sm: 19px;
+  --qu-lh-sm-loose: 20px;
+  --qu-lh-md: 20px;
+  --qu-lh-md-loose: 21px;
+  --qu-lh-lg: 22px;
+  --qu-lh-xl: 24px;
+  --qu-fw-medium: 500;
+  --qu-fw-semibold: 600;
+
+  /* 动效 */
+  --qu-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --qu-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --qu-ease-overshoot: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --qu-dur-fast: 120ms;
+  --qu-dur: 160ms;
+  --qu-dur-slow: 220ms;
+}
+
+/* ---------- 浅色基础 ---------- */
+:root,
+[data-qu-mode="light"],
+[data-qu-palette]:not([data-qu-mode="dark"]) {
+  /* 面 */
+  --qu-bg: #ffffff;
+  --qu-surface: #ffffff;
+  --qu-surface-2: #f6f6f6;
+  --qu-fill: #efefef;
+  --qu-hover: rgba(0, 0, 0, 0.045);
+  --qu-press: rgba(0, 0, 0, 0.075);
+  --qu-border: #e6e6e6;
+  --qu-border-strong: #d6d6da;
+  --qu-control-border: #8e8e96; /* 勾选框 / 单选框外框，对底色 ≥ 3:1 */
+  /* 字：subtle 也要能当小字读（≥ 4.5:1） */
+  --qu-fg: #141414;
+  --qu-muted: #636261;
+  --qu-subtle: #71706e;
+  /* 主色（墨黑） */
+  --qu-primary: #1c1c1f;
+  --qu-primary-deep: #000000;
+  --qu-on-primary: #ffffff;
+  --qu-switch-thumb-on: #ffffff;
+  /* 状态：--qu-x 用于填充 / 图标，--qu-x-text 用于文字 */
+  --qu-danger: #d33a35;
+  --qu-danger-text: #c4322d;
+  --qu-on-danger: #ffffff;
+  --qu-danger-soft: #fdf2f0;
+  --qu-ok: #2f9e63;
+  --qu-ok-text: #1f7a4a;
+  --qu-ok-soft: #e9f6ef;
+  --qu-info: #3b81e9;
+  --qu-info-text: #2563c9;
+  --qu-warn: #8f5c00;
+  --qu-warn-dot: #efb041;
+  /* 指示色：进度条、状态点这类「填充表示状态」的地方，对底色和轨道 ≥ 3:1 */
+  --qu-ind-ok: #1f7a4a;
+  --qu-ind-warn: #a86b00;
+  --qu-ind-danger: #d33a35;
+  /* 轻提示是反色胶囊（浅色下深底），图标用亮一点的状态色 */
+  --qu-toast-ok: #3fb371;
+  --qu-toast-danger: #ff6b70;
+  --qu-toast-warn: #efb041;
+  --qu-toast-info: #75beff;
+  /* 移动端插入式分组页面的底色（浅色下用浅灰衬出白色分组） */
+  --qu-grouped-bg: var(--qu-surface-2);
+  /* 分段控件滑块、主题色块 */
+  --qu-seg-thumb: var(--qu-surface);
+  --qu-seg-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07);
+  --qu-swatch-check: #ffffff;
+  --qu-swatch-edge: rgba(0, 0, 0, 0.12);
+  /* 墨黑的主色是黑 / 白，链接要靠下划线认；有色主题去掉 */
+  --qu-link-underline: underline;
+  /* 投影 */
+  --qu-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --qu-shadow-pop: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --qu-shadow-raised: 0 1px 3px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  /* 主按钮：和 secondary 一样有一圈细边 + 顶亮底暗 + 外投影，深色实心底上也看得出凸起（用户 12-03：发送键比 ＋ 扁） */
+  --qu-shadow-primary: inset 0 0 0 1px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.06);
+  /* 主按钮表面一层从上往下的淡高光 */
+  --qu-primary-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 65%);
+  --qu-scrim: rgba(20, 20, 20, 0.28);
+  /* 由上面算出来的（每个主题元素上重新计算，嵌套主题不会串） */
+  --qu-glass: color-mix(in srgb, var(--qu-surface) 92%, transparent);
+  --qu-selected: color-mix(in srgb, var(--qu-primary) 10%, transparent);
+  color-scheme: light;
+}
+
+/* ---------- 深色基础 ---------- */
+[data-qu-mode="dark"] {
+  --qu-bg: #18181b;
+  --qu-surface: #1f1f23;
+  --qu-surface-2: #26262b;
+  --qu-fill: #2e2e34;
+  --qu-hover: rgba(255, 255, 255, 0.06);
+  --qu-press: rgba(255, 255, 255, 0.1);
+  --qu-border: #34343a;
+  --qu-border-strong: #4a4a52;
+  --qu-control-border: #71717b;
+  --qu-fg: #ececef;
+  --qu-muted: #b4b4bc;
+  --qu-subtle: #93939c;
+  --qu-primary: #ececef;
+  --qu-primary-deep: #ffffff;
+  --qu-on-primary: #18181b;
+  --qu-switch-thumb-on: #18181b;
+  --qu-danger: #cc3d43;
+  --qu-danger-text: #ff6b70;
+  --qu-on-danger: #ffffff;
+  --qu-danger-soft: #3a1c1d;
+  --qu-ok: #5fd08f;
+  --qu-ok-text: #5fd08f;
+  --qu-ok-soft: #14261c;
+  --qu-info: #75beff;
+  --qu-info-text: #75beff;
+  --qu-warn: #ffd666;
+  --qu-warn-dot: #faad14;
+  --qu-ind-ok: #5fd08f;
+  --qu-ind-warn: #ffd666;
+  --qu-ind-danger: #ff6b70;
+  /* 深色下轻提示是浅底，图标用深一点的状态色 */
+  --qu-toast-ok: #1f7a4a;
+  --qu-toast-danger: #c4322d;
+  --qu-toast-warn: #8f5c00;
+  --qu-toast-info: #2563c9;
+  --qu-grouped-bg: var(--qu-bg);
+  --qu-seg-thumb: color-mix(in srgb, var(--qu-fg) 14%, var(--qu-fill));
+  --qu-seg-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --qu-swatch-check: #18181b;
+  --qu-swatch-edge: rgba(255, 255, 255, 0.14);
+  --qu-link-underline: underline;
+  --qu-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
+  --qu-shadow-pop: 0 12px 36px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --qu-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --qu-shadow-primary: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --qu-primary-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 65%);
+  --qu-scrim: rgba(0, 0, 0, 0.5);
+  /* 由上面算出来的（每个主题元素上重新计算，嵌套主题不会串） */
+  --qu-glass: color-mix(in srgb, var(--qu-surface) 92%, transparent);
+  --qu-selected: color-mix(in srgb, var(--qu-primary) 10%, transparent);
+  color-scheme: dark;
+}
+
+/* ---------- 巧克力（默认）：白里透暖的纸面 + 偏红的牛奶巧克力主色（饱和度压低会发闷） ---------- */
+:root:not([data-qu-palette]):not([data-qu-mode="dark"]),
+[data-qu-mode="light"]:not([data-qu-palette]),
+[data-qu-palette="cocoa"]:not([data-qu-mode="dark"]) {
+  /* 收窄版（用户 12-03）：底色、填充、边框、文字是几乎不带色的暖灰，暖色只留在主色（按钮、链接、选中态）。 */
+  --qu-bg: #fcfcfb;
+  --qu-surface: #ffffff;
+  --qu-surface-2: #f6f5f4;
+  --qu-fill: #efedeb;
+  --qu-hover: rgba(0, 0, 0, 0.04);
+  --qu-press: rgba(0, 0, 0, 0.07);
+  --qu-border: #ebe9e6;
+  --qu-border-strong: #d8d5d1;
+  --qu-control-border: #8a8580;
+  --qu-fg: #1d1b1a;
+  --qu-muted: #57534f;
+  --qu-subtle: #6b6662;
+  /* 主色 #96502c：配白字 6.0:1 */
+  --qu-primary: #96502c;
+  --qu-primary-deep: #7e4223;
+  --qu-swatch-check: #ffffff;
+  --qu-link-underline: none;
+  --qu-scrim: rgba(29, 27, 26, 0.3);
+}
+:root:not([data-qu-palette])[data-qu-mode="dark"],
+[data-qu-mode="dark"]:not([data-qu-palette]),
+[data-qu-palette="cocoa"][data-qu-mode="dark"] {
+  --qu-bg: #161514;
+  --qu-surface: #1d1c1b;
+  --qu-surface-2: #252321;
+  --qu-fill: #2e2c2a;
+  --qu-hover: rgba(255, 255, 255, 0.06);
+  --qu-press: rgba(255, 255, 255, 0.1);
+  --qu-border: #34312f;
+  --qu-border-strong: #4b4744;
+  --qu-control-border: #7a746f;
+  --qu-fg: #eeebe8;
+  --qu-muted: #bdb7b2;
+  --qu-subtle: #948e89;
+  --qu-primary: #e0a07a;
+  --qu-primary-deep: #ebb593;
+  --qu-on-primary: #161514;
+  --qu-switch-thumb-on: #161514;
+  --qu-swatch-check: #161514;
+  --qu-link-underline: none;
+}
+
+/* ---------- 有色主题（浅色下按钮白字 ≥ 4.5:1） ---------- */
+[data-qu-palette]:not([data-qu-palette="ink"]) {
+  --qu-link-underline: none;
+}
+[data-qu-palette="sandal"]:not([data-qu-mode="dark"]) {
+  /* 檀：红里带灰褐，底色带极淡的玫瑰调 */
+  --qu-bg: #fcfbfb;
+  --qu-surface-2: #f7f5f5;
+  --qu-fill: #efecec;
+  --qu-border: #ece8e8;
+  --qu-border-strong: #dcd5d5;
+  --qu-fg: #1e1a1a;
+  --qu-muted: #5d5656;
+  --qu-subtle: #6f6868;
+  --qu-primary: #a34a44;
+  --qu-primary-deep: #8c3d38;
+}
+[data-qu-palette="sandal"][data-qu-mode="dark"] {
+  --qu-bg: #171415;
+  --qu-surface: #1e1a1b;
+  --qu-surface-2: #272223;
+  --qu-fill: #312b2c;
+  --qu-border: #372f30;
+  --qu-border-strong: #4f4546;
+  --qu-fg: #f1eaea;
+  --qu-muted: #c3b6b6;
+  --qu-subtle: #968a8a;
+  --qu-primary: #d9938a;
+  --qu-primary-deep: #e4aaa2;
+  --qu-on-primary: #171415;
+  --qu-switch-thumb-on: #171415;
+  --qu-swatch-check: #171415;
+}
+[data-qu-palette="blue"]:not([data-qu-mode="dark"]) {
+  /* 湛蓝 #165dff：配白字 5.2:1 */
+  --qu-primary: #165dff;
+  --qu-primary-deep: #0e42d2;
+}
+[data-qu-palette="blue"][data-qu-mode="dark"] {
+  --qu-primary: #3c7eff;
+  --qu-primary-deep: #6aa1ff;
+  --qu-on-primary: #0d1530;
+  --qu-switch-thumb-on: #0d1530;
+  --qu-swatch-check: #0d1530;
+}
+[data-qu-palette="iris"]:not([data-qu-mode="dark"]) {
+  /* 靛蓝 */
+  --qu-primary: #5b5bd6;
+  --qu-primary-deep: #4a4ac2;
+}
+[data-qu-palette="iris"][data-qu-mode="dark"] {
+  --qu-primary: #8b8cf5;
+  --qu-primary-deep: #a5a6ff;
+  --qu-on-primary: #14142b;
+  --qu-switch-thumb-on: #14142b;
+}
+[data-qu-palette="plum"]:not([data-qu-mode="dark"]) {
+  /* 绛紫：补靛蓝和玫红之间的紫色 */
+  --qu-primary: #7b3f9e;
+  --qu-primary-deep: #67328a;
+}
+[data-qu-palette="plum"][data-qu-mode="dark"] {
+  --qu-primary: #c79be0;
+  --qu-primary-deep: #d9b6ee;
+  --qu-on-primary: #1f1029;
+  --qu-switch-thumb-on: #1f1029;
+}
+[data-qu-palette="pink"]:not([data-qu-mode="dark"]) {
+  /* 玫红 */
+  --qu-primary: #cc2f6e;
+  --qu-primary-deep: #b0245c;
+}
+[data-qu-palette="pink"][data-qu-mode="dark"] {
+  --qu-primary: #f47aa6;
+  --qu-primary-deep: #ff9cc0;
+  --qu-on-primary: #2b0d19;
+  --qu-switch-thumb-on: #2b0d19;
+}
+[data-qu-palette="amber"]:not([data-qu-mode="dark"]) {
+  /* 琥珀：浅色下压深一档，白字和小字都 ≥ 4.5:1 */
+  --qu-primary: #9a6700;
+  --qu-primary-deep: #805500;
+}
+[data-qu-palette="amber"][data-qu-mode="dark"] {
+  --qu-primary: #f5c043;
+  --qu-primary-deep: #ffd36b;
+  --qu-on-primary: #1f1600;
+  --qu-switch-thumb-on: #1f1600;
+}
+[data-qu-palette="cyan"]:not([data-qu-mode="dark"]) {
+  /* 青蓝 */
+  --qu-primary: #0a7ea4;
+  --qu-primary-deep: #086a8a;
+}
+[data-qu-palette="cyan"][data-qu-mode="dark"] {
+  --qu-primary: #4cc3e6;
+  --qu-primary-deep: #7dd5ee;
+  --qu-on-primary: #05222c;
+  --qu-switch-thumb-on: #05222c;
+}
+[data-qu-palette="green"]:not([data-qu-mode="dark"]) {
+  /* 翠绿（可选，不是默认） */
+  --qu-primary: #15803d;
+  --qu-primary-deep: #116a32;
+}
+[data-qu-palette="green"][data-qu-mode="dark"] {
+  --qu-primary: #4cc38a;
+  --qu-primary-deep: #74d6a6;
+  --qu-on-primary: #06210f;
+  --qu-switch-thumb-on: #06210f;
+}
+
+/* ---------- 类别色与固定色（gap-global） ----------
+ * 不跟主题色变的颜色：页头 / 建议卡的强调色、文件类型角标、助手头像、二维码、品牌 logo 底、
+ * 「AI 在操作」渐变、思考强度滑条、看大图 / 视频的黑底、Windows 关闭按钮。
+ * 和明暗有关的写在下面两块（浅色 / 深色，选择器与基础层相同，所以每个主题 × 明暗都有值）；
+ * 明暗都一样的放在 :root，各层继承。
+ */
+:root {
+  /* 文件类型角标：底色是类别色，字固定白（--qu-file-on；--qu-on-file 是旧名，保留为别名） */
+  --qu-file-word: #2b6be0;
+  --qu-file-slides: #e0622b;
+  --qu-file-sheet: #1f9d57;
+  --qu-file-pdf: #d64545;
+  --qu-file-text: #6b7280;
+  --qu-file-archive: #8a6d3b;
+  --qu-file-video: #7c3aed;
+  --qu-file-audio: #db2777;
+  --qu-file-image: #0f9b8e;
+  --qu-file-code: #4d5866;
+  --qu-file-python: #3572a5;
+  --qu-file-js: #b59a12;
+  --qu-file-ts: #3178c6;
+  --qu-file-html: #e34c26;
+  --qu-file-other: #6e7078;
+  --qu-file-on: #ffffff;
+  --qu-on-file: var(--qu-file-on);
+  /* 头像首字 */
+  --qu-avatar-fg: #ffffff;
+  /* 二维码：必须保持白底深码 */
+  --qu-qr-bg: #ffffff;
+  --qu-qr-fg: #15161a;
+  --qu-qr-ok: #1e8e3e;
+  /* 第三方品牌 logo 底 */
+  --qu-brand-dingtalk: #1677ff;
+  --qu-brand-dingtalk-on: #ffffff;
+  --qu-brand-feishu-bg: #ffffff;
+  /* 「AI 在操作」渐变、输入预测星标 */
+  --qu-agent-blue: #4796e3;
+  --qu-agent-violet: #9177c7;
+  --qu-agent-indigo: #6c7be0;
+  --qu-agent-on: #ffffff;
+  /* 思考强度滑条 */
+  --qu-effort-low: #1fbf5a;
+  --qu-effort-mid: #12b39a;
+  --qu-effort-high: #1a8cff;
+  --qu-effort-knob: #ffffff;
+  --qu-shadow-knob: 0 1px 4px rgba(0, 0, 0, 0.3);
+  /* 看大图、视频、编辑器：黑底；照片上的说明条和字；远程浏览器的毛玻璃按钮与结束按钮 */
+  --qu-media-bg: #000000;
+  --qu-media-scrim: rgba(0, 0, 0, 0.55);
+  --qu-on-media: #ffffff;
+  --qu-media-glass: rgba(24, 24, 28, 0.58);
+  --qu-media-danger: #ff5a5f;
+  /* HTML 预览 iframe 的白纸 */
+  --qu-doc-bg: #ffffff;
+  /* Windows 标题栏关闭按钮 */
+  --qu-win-close: #c42b1c;
+  --qu-win-close-on: #ffffff;
+}
+:root,
+[data-qu-mode="light"],
+[data-qu-palette]:not([data-qu-mode="dark"]) {
+  /* 页头、建议卡、记忆分类的强调色 */
+  --qu-accent-violet: #7a5af8;
+  --qu-accent-indigo: #5e5ce6;
+  --qu-accent-blue: #2f6bff;
+  --qu-accent-teal: #1fa2b8;
+  --qu-accent-green: #16a37a;
+  --qu-accent-amber: #f29c11;
+  --qu-accent-orange: #e0661f;
+  --qu-accent-pink: #ec4f76;
+  --qu-accent-magenta: #c2569b;
+  /* 助手头像类别色（每个助手固定一种） */
+  --qu-avatar-0: #8ea1ff;
+  --qu-avatar-1: #d9a77c;
+  --qu-avatar-2: #f58fc0;
+  --qu-avatar-3: #6fd3a2;
+  --qu-avatar-4: #f7c25e;
+  --qu-avatar-5: #f88d95;
+  --qu-avatar-6: #79b8f7;
+  --qu-avatar-7: #b99ef8;
+  --qu-avatar-8: #62cfc2;
+  --qu-avatar-9: #fba76b;
+  --qu-avatar-10: #b2b7c0;
+  --qu-avatar-11: #5ecbe3;
+  /* AI 标签字 */
+  --qu-agent-text: #6e86dc;
+  /* 通用投影色：box-shadow: 0 8px 24px var(--qu-shadow-color) */
+  --qu-shadow-color: rgba(20, 20, 20, 0.16);
+  /* 黄底（--qu-warn-dot）上的字 */
+  --qu-on-warn: #3d2a00;
+}
+[data-qu-mode="dark"] {
+  --qu-accent-violet: #9b85fa;
+  --qu-accent-indigo: #8b8af0;
+  --qu-accent-blue: #6b95ff;
+  --qu-accent-teal: #4cc3d6;
+  --qu-accent-green: #3cc496;
+  --qu-accent-amber: #f5b544;
+  --qu-accent-orange: #f08a4b;
+  --qu-accent-pink: #f27a98;
+  --qu-accent-magenta: #da7fb8;
+  --qu-avatar-0: #6a84ff;
+  --qu-avatar-1: #c08355;
+  --qu-avatar-2: #f0609f;
+  --qu-avatar-3: #22bd78;
+  --qu-avatar-4: #f0a52a;
+  --qu-avatar-5: #f2545f;
+  --qu-avatar-6: #4a9af5;
+  --qu-avatar-7: #9d76f5;
+  --qu-avatar-8: #20b9a9;
+  --qu-avatar-9: #fa8233;
+  --qu-avatar-10: #8f96a2;
+  --qu-avatar-11: #22b8d8;
+  --qu-agent-text: #8fa2ea;
+  --qu-shadow-color: rgba(0, 0, 0, 0.5);
+  --qu-on-warn: #2b1d00;
+}
+
+/* ---------- 层级（gap-global） ----------
+ * dsh 自己的设置模态是 1000；组件库的模态层默认压在它上面，浮层 / 提示 / 轻提示再往上。
+ * Dialog / Drawer 给了 zIndex 时，打开期间这几个值会被临时抬到它上面（见 qiao-ui.js useLayerZ）。
+ */
+:root {
+  --qu-z-modal: 1010;
+  --qu-z-pop: 1020;
+  --qu-z-tip: 1100;
+  --qu-z-toast: 1200;
+  /* gap-menu：Coachmark 指着页面上的东西，任何模态层（含 dsh 设置 1000）打开时都该被盖住；锚点在模态层里时组件自己抬到那层上面 */
+  --qu-z-coach: 990;
+}

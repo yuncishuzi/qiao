@@ -1,0 +1,1 @@
+{ "meta": { "title": "Dangerous delete guard", "description": "Qiao stops commands that would recursively delete or empty the home, Desktop, Downloads, Documents or system folders, also with full access." } }

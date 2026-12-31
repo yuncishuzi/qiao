@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qiao input prediction",
+    "description": "After a reply, the empty input box shows a gray guess of what you might say next; press → or Tab to use it."
+  }
+}

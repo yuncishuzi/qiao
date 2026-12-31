@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记账</title>
+<!-- Qiao 的配色、零件和图标（跟着 Qiao 的明暗、主题色）：客户端自带。样式照 design.md 用零件拼，ledger.css 只管布局 -->
+<link rel="stylesheet" href="__qiao/qiao-ui/tokens.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/components.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/icons.css">
+<link rel="stylesheet" href="ledger.css">
+</head>
+<body class="qu-scope">
+<div class="page">
+  <!-- 页头：账本名（点开换账本）+ 月份切换 -->
+  <header class="qu-page-head">
+    <div class="qu-page-head-titles">
+      <h1 class="qu-page-head-title"><button id="book-btn" class="qu-btn book-btn" data-variant="ghost" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="切换账本"><span id="book-name">记账</span><i class="qu-i" data-icon="chevron-down" aria-hidden="true"></i></button></h1>
+    </div>
+    <nav id="switch" class="qu-page-head-actions switch" aria-label="切换月份">
+      <button id="prev" class="qu-btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="上一个"><i class="qu-i" data-icon="chevron-left" aria-hidden="true"></i></button>
+      <span id="period" class="period"></span>
+      <button id="next" class="qu-btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="下一个"><i class="qu-i" data-icon="chevron-right" aria-hidden="true"></i></button>
+      <button id="now" class="qu-btn" data-variant="ghost" data-size="sm" type="button">本月</button>
+    </nav>
+  </header>
+
+  <!-- 视图切换 + 针对这个月的操作 -->
+  <div class="toolbar">
+    <div id="tabs" class="qu-seg" role="tablist" aria-label="视图">
+      <button class="qu-seg-item" role="tab" type="button" data-view="list">明细</button>
+      <button class="qu-seg-item" role="tab" type="button" data-view="stats">统计</button>
+      <button class="qu-seg-item" role="tab" type="button" data-view="year">全年</button>
+      <button class="qu-seg-item" role="tab" type="button" data-view="cats">分类</button>
+    </div>
+    <div class="bar-actions">
+      <button id="review-open" class="qu-btn" data-variant="ghost" data-size="sm" type="button">月度点评</button>
+      <button id="export" class="qu-btn" data-variant="ghost" data-size="sm" data-icon-only type="button" aria-label="导出 CSV" title="导出 CSV"><i class="qu-i" data-icon="download" aria-hidden="true"></i></button>
+    </div>
+  </div>
+
+  <!-- 月度点评：可以写一句想让 AI 重点看什么，发出去前会先放进输入框 -->
+  <form id="review" class="qu-form review" data-size="sm" hidden>
+    <input name="note" maxlength="4000" placeholder="想重点看什么（可不填）" aria-label="点评要求">
+    <button class="qu-btn" data-variant="secondary" data-size="sm" type="submit">放进输入框</button>
+    <button id="review-cancel" class="qu-btn" data-variant="ghost" data-size="sm" type="button">取消</button>
+  </form>
+
+  <!-- 关键数字：收入、支出、结余（和上月 / 去年比） -->
+  <section id="cards" class="totals" aria-label="合计"></section>
+
+  <!-- 明细：记一笔 / 改一笔 + 筛选 + 列表 -->
+  <section id="view-list" class="view">
+    <form id="entry" class="qu-card qu-form entry-form" autocomplete="off">
+      <h2 id="form-title" class="qu-card-title">记一笔</h2>
+      <label class="f-date">日期<input name="date" type="date" required></label>
+      <label class="f-type">类型<select name="type"><option value="expense">支出</option><option value="income">收入</option></select></label>
+      <label class="f-amount">金额<input name="amount" inputmode="decimal" placeholder="0.00" required></label>
+      <label class="f-cat">分类<input name="category" list="cat-options" maxlength="40" placeholder="选填"></label>
+      <label class="f-note">备注<input name="note" maxlength="500" placeholder="选填"></label>
+      <div class="f-btns">
+        <button id="form-cancel" class="qu-btn" data-variant="ghost" type="button" hidden>取消</button>
+        <button id="form-save" class="qu-btn" data-variant="primary" type="submit">记下</button>
+      </div>
+      <datalist id="cat-options"></datalist>
+    </form>
+
+    <div class="entries">
+      <div class="qu-form filter">
+        <input id="q" type="search" placeholder="搜备注、分类、金额" aria-label="搜索">
+        <select id="cat-filter" aria-label="按分类筛选"></select>
+        <button id="classify" class="qu-btn" data-variant="ghost" data-size="sm" type="button" hidden>AI 补分类</button>
+      </div>
+      <p id="list-meta" class="meta"></p>
+      <div id="list" class="days"></div>
+    </div>
+  </section>
+
+  <!-- 统计：本月各分类的金额和上月比 -->
+  <section id="view-stats" class="view" hidden>
+    <div class="group">
+      <div class="qu-section-head"><h2 class="qu-section-title">支出分类</h2></div>
+      <div id="stats-expense" class="qu-list bars"></div>
+    </div>
+    <div class="group">
+      <div class="qu-section-head"><h2 class="qu-section-title">收入分类</h2></div>
+      <div id="stats-income" class="qu-list bars"></div>
+    </div>
+  </section>
+
+  <!-- 全年：12 个月的收入、支出、结余（只读 summary.json） -->
+  <section id="view-year" class="view" hidden>
+    <div class="qu-table-wrap" data-bordered><table id="year" class="qu-table year" data-size="sm"></table></div>
+  </section>
+
+  <!-- 分类管理：categories.json -->
+  <section id="view-cats" class="view" hidden>
+    <div class="group">
+      <div class="qu-section-head"><h2 class="qu-section-title">支出分类</h2></div>
+      <div id="cats-expense" class="chips"></div>
+      <form class="qu-form add-cat" data-size="sm" data-type="expense"><input name="name" maxlength="40" placeholder="新分类" aria-label="新的支出分类"><button class="qu-btn" data-variant="secondary" data-size="sm" type="submit">添加</button></form>
+    </div>
+    <div class="group">
+      <div class="qu-section-head"><h2 class="qu-section-title">收入分类</h2></div>
+      <div id="cats-income" class="chips"></div>
+      <form class="qu-form add-cat" data-size="sm" data-type="income"><input name="name" maxlength="40" placeholder="新分类" aria-label="新的收入分类"><button class="qu-btn" data-variant="secondary" data-size="sm" type="submit">添加</button></form>
+    </div>
+  </section>
+</div>
+<!-- 账本菜单：换账本、新建、重命名、删除 -->
+<div id="book-menu" class="qu-pop book-menu" role="menu" hidden></div>
+<script src="ledger.js"></script>
+</body>
+</html>

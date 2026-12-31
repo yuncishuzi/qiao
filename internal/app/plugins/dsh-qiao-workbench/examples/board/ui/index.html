@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看板</title>
+<!-- Qiao 的配色和组件（跟着 Qiao 的明暗、主题色）：客户端自带。界面用 qiao-ui 的零件拼，style.css 只管布局 -->
+<link rel="stylesheet" href="__qiao/qiao-ui/tokens.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/components.css">
+<link rel="stylesheet" href="__qiao/qiao-ui/icons.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="qu-scope">
+<div class="top">
+  <header class="qu-page-head">
+    <div class="qu-page-head-titles">
+      <h1 class="qu-page-head-title">看板</h1>
+      <p id="summary" class="qu-page-head-desc"></p>
+    </div>
+    <div class="qu-page-head-actions">
+      <button id="open-archive" class="qu-btn" data-variant="ghost" data-size="sm" type="button">归档</button>
+      <button id="tidy" class="qu-btn" data-variant="secondary" data-size="sm" type="button">整理</button>
+    </div>
+  </header>
+  <!-- 筛选：宽时一行，窄时折行。过期 / 即将到期是开关按钮，数字是全看板的 -->
+  <div class="filters qu-form" data-size="sm">
+    <input id="search" type="search" placeholder="搜索卡片" aria-label="搜索卡片">
+    <select id="filter-label" aria-label="按标签筛选"></select>
+    <select id="filter-person" aria-label="按负责人筛选"></select>
+    <button id="only-overdue" class="qu-btn" data-variant="ghost" data-size="sm" type="button" aria-pressed="false"><span class="qu-status" data-tone="danger"><span class="qu-status-dot"></span><span class="qu-status-text">过期 <b>0</b></span></span></button>
+    <button id="only-soon" class="qu-btn" data-variant="ghost" data-size="sm" type="button" aria-pressed="false"><span class="qu-status" data-tone="warn"><span class="qu-status-dot"></span><span class="qu-status-text">即将到期 <b>0</b></span></span></button>
+  </div>
+</div>
+<main id="board" class="board"></main>
+<script src="drag.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

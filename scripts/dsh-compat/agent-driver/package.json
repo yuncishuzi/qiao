@@ -1,0 +1,8 @@
+{
+  "name": "qiao-compat-agent-driver",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Test-only dsh plugin for boot.test.mjs: makes Agent sessions and sends them messages without a browser. Never part of Qiao.",
+  "type": "module",
+  "main": "index.js"
+}

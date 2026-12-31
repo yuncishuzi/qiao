@@ -1,0 +1,31 @@
+{
+  "id": "phone",
+  "label": "手机",
+  "icon": "lucide:smartphone",
+  "folder": "手机",
+  "project": false,
+  "hints": [
+    "手机",
+    "iPhone",
+    "App",
+    "群控",
+    "客服",
+    "运营"
+  ],
+  "pitch": "在右边看着它操作你的手机",
+  "files": [],
+  "version": "1.0.0",
+  "framework": 2,
+  "requires": [
+    {
+      "id": "manina",
+      "version": "0.2.10-1",
+      "stage": "required",
+      "assets": {}
+    }
+  ],
+  "notes": [
+    "操作手机用 phone_list / phone_screen / phone_act / phone_wait；几部手机可以在同一轮里各发一个 phone_act 同时动。",
+    "用户在右栏接管一部手机时 phone_act 会等用户交还；交还后先重新看一眼再接着做。"
+  ]
+}

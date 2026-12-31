@@ -1,0 +1,34 @@
+/* 「手机」面板只写布局：颜色、按钮、标签、提示、清单都是 qiao-ui 的（tokens.css / components.css）。 */
+html, body { margin: 0; height: 100%; background: var(--qu-bg); color: var(--qu-fg); }
+#app { height: 100%; display: flex; flex-direction: column; }
+
+.ph-bar { display: flex; align-items: center; gap: var(--qu-s-2); height: 46px; padding: 0 var(--qu-s-3); border-bottom: 1px solid var(--qu-border); flex: none; }
+.ph-title { display: flex; align-items: baseline; gap: var(--qu-s-2); margin-right: auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-count { color: var(--qu-subtle); font-weight: 400; font-size: var(--qu-fs-xs); }
+.ph-main { flex: 1; overflow: auto; padding: var(--qu-s-3); display: flex; flex-direction: column; gap: var(--qu-s-3); }
+
+/* 设备墙 */
+.ph-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--qu-s-3); }
+.ph-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ph-tile-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ph-tile-head b { margin-right: auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-act { color: var(--qu-subtle); font-size: var(--qu-fs-xs); min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-add { display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; aspect-ratio: 9 / 19.5; margin-top: 24px; border-radius: 18px; border: 1.5px dashed var(--qu-border); background: none; color: var(--qu-muted); font: inherit; cursor: pointer; }
+.ph-add:hover { background: var(--qu-surface); }
+
+/* 手机画面：手机外形的框，画面按 contain 放；AI 点过的地方闪一个圈 */
+.ph-screen { position: relative; width: 100%; aspect-ratio: 9 / 19.5; border-radius: 18px; overflow: hidden; background: var(--qu-media-bg, #111); }
+.ph-frame { position: absolute; }
+.ph-frame img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.ph-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--qu-s-3); padding: var(--qu-s-4); text-align: center; color: var(--qu-on-media, #eee); font-size: var(--qu-fs-xs); background: var(--qu-media-scrim, rgba(20, 20, 20, .86)); }
+.ph-tap { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--qu-primary); animation: ph-tap 1.2s ease-out forwards; pointer-events: none; }
+@keyframes ph-tap { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+
+/* 单台 */
+.ph-one { display: flex; flex-direction: column; align-items: center; gap: var(--qu-s-3); }
+.ph-one .ph-screen { width: min(100%, 340px); border-radius: 30px; }
+.ph-one .ph-screen[data-live] { cursor: crosshair; touch-action: none; }
+.ph-one > .qu-notice { align-self: stretch; }
+.ph-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--qu-s-2); }
+.ph-type { display: flex; gap: var(--qu-s-2); width: min(100%, 340px); }
+.ph-type > :first-child { flex: 1; min-width: 0; }

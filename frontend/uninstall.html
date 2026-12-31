@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="system" data-qu-palette="cocoa">
+<head>
+<meta charset="utf-8" />
+<title>Qiao</title>
+<!--
+  卸载（Windows，uninstall_window.go）：欢迎窗的样子（知识库 design/qiao-welcome-small，shots/uninstall-*）。
+  确认（「卸载 Qiao」、一个勾选框、「卸载」+「取消」）/ 卸载中（一根来回走的进度条 +「正在卸载…」）/
+  已卸载（约 1.5 秒后窗口关掉）/ 失败（一行红字在按钮上方，可再点「卸载」）。没有说明文字。
+  和欢迎窗一样左对齐（left.html）：左上图标，下面大标题「卸载 Qiao」，勾选框和按钮靠左、按钮占满内容宽。
+-->
+<link rel="stylesheet" href="/tokens.css" />
+<link rel="stylesheet" href="/qiao-ui.css" />
+<link rel="stylesheet" href="/welcome.css" />
+</head>
+<body>
+  <section class="page brand" id="p-un" hidden>
+    <div class="brandblock">
+      <i data-icon data-label="Qiao"></i>
+      <div class="headline" id="title"></div>
+    </div>
+    <div class="col" id="ask" hidden>
+      <label class="qu-choice opt"><button class="qu-check" type="button" role="checkbox" aria-checked="false" id="purge" aria-labelledby="purge-label"></button><span class="qu-choice-text" id="purge-label"></span></label>
+      <div class="msg err" id="err"></div>
+      <button class="qu-btn" data-variant="primary" data-size="lg" data-block id="go" type="button"></button>
+      <button class="qu-btn" data-variant="secondary" data-size="lg" data-block id="cancel" type="button"></button>
+    </div>
+    <div id="run" hidden>
+      <div class="prog"><div class="qu-progress" data-size="sm" id="bar"><div class="qu-progress-bar"></div></div><div class="step" id="what"></div></div>
+      <div class="tail36"></div>
+    </div>
+  </section>
+  <div class="cornerver" id="ver"></div>
+<script type="module">
+  import { Events } from "/wails/runtime.js";
+  import { fillBrand, mountCaption, setTheme, isDark, showPage, setMark, setProgress } from "/welcome.js";
+
+  const COPY = {
+    zh: { title: "卸载 Qiao", purge: "同时删除本机的聊天记录、登录信息和设置", go: "卸载", cancel: "取消", running: "正在卸载…", done: "已卸载", min: "最小化", close: "关闭" },
+    en: { title: "Uninstall Qiao", purge: "Also delete chats, sign-in and settings on this computer", go: "Uninstall", cancel: "Cancel", running: "Uninstalling…", done: "Uninstalled", min: "Minimize", close: "Close" },
+  };
+  const lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "zh";
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  const c = COPY[lang];
+  const $ = (id) => document.getElementById(id);
+  fillBrand();
+  mountCaption(c);
+  $("title").textContent = c.title;
+  $("purge-label").textContent = c.purge;
+  $("go").textContent = c.go;
+  $("cancel").textContent = c.cancel;
+
+  /** 原生窗口的背景色跟着这页的深浅色走（同 install.html）。 */
+  let reportedTheme = "";
+  function reportTheme() {
+    const t = isDark() ? "dark" : "light";
+    if (t === reportedTheme) return;
+    reportedTheme = t;
+    Events.Emit("qiao:installer-theme", t);
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reportTheme);
+
+  /** Go 端 uninstallerView（internal/app/uninstall_window.go）。第一份状态来之前什么都不画。 */
+  let first = true;
+  function render(v) {
+    const phase = v.phase || "confirm";
+    $("ver").textContent = v.version ? "v" + v.version : "";
+    const asking = phase === "confirm" || phase === "failed";
+    $("ask").hidden = !asking;
+    $("run").hidden = asking;
+    if (first) {
+      setMark($("purge"), Boolean(v.purge));
+      first = false;
+    }
+    showPage($("p-un"));
+    $("err").textContent = phase === "failed" ? v.error || "" : "";
+    const done = phase === "done";
+    setProgress($("bar"), done ? 1 : null);
+    $("what").textContent = done ? c.done : c.running;
+  }
+
+  const purged = () => $("purge").getAttribute("aria-checked") === "true";
+  $("purge").addEventListener("click", () => setMark($("purge"), !purged()));
+  $("go").addEventListener("click", () => Events.Emit("qiao:uninstall-go", purged()));
+  $("cancel").addEventListener("click", () => Events.Emit("qiao:uninstall-cancel"));
+
+  Events.On("qiao:theme-pref", (e) => {
+    setTheme(e?.data ?? e);
+    reportTheme();
+  });
+  Events.On("qiao:uninstaller", (e) => render(e?.data ?? e ?? {}));
+  reportTheme();
+  Events.Emit("qiao:uninstall-ready");
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "labels": [
+    { "name": "紧急", "color": "pink" },
+    { "name": "设计", "color": "violet" },
+    { "name": "开发", "color": "blue" },
+    { "name": "文档", "color": "teal" }
+  ],
+  "columns": [
+    { "id": "todo", "title": "要做", "cards": [] },
+    { "id": "doing", "title": "在做", "limit": 3, "cards": [] },
+    { "id": "done", "title": "做完", "done": true, "cards": [] }
+  ]
+}

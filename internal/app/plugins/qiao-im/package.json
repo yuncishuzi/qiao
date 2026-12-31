@@ -1,0 +1,90 @@
+{
+  "name": "qiao-im",
+  "version": "5.14.0",
+  "icon": "./assets/logo-plugin-message-link-gradient.webp",
+  "description": "Qiao 的 IM 机器人：把微信、飞书、钉钉、企业微信、QQ 接入 Qiao。基于 DSH-IM（github.com/xmanrui/dsh-im，MIT）。",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "ai-agent",
+    "im",
+    "instant-messaging",
+    "chatbot",
+    "feishu",
+    "lark",
+    "wechat",
+    "wecom",
+    "dingtalk",
+    "qq",
+    "slack",
+    "telegram",
+    "discord",
+    "whatsapp",
+    "imessage",
+    "matrix",
+    "ai-office"
+  ],
+  "author": "xmanrui (https://github.com/xmanrui)",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xmanrui/dsh-im.git"
+  },
+  "homepage": "https://github.com/xmanrui/dsh-im#readme",
+  "bugs": {
+    "url": "https://github.com/xmanrui/dsh-im/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ],
+      "platform": "web",
+      "external": [
+        "dsh-qiao-ui"
+      ]
+    },
+    "compatibility": {
+      "dsh": "0.2.2-rc.5",
+      "dshReleases": {
+        "0.2.0-rc.2": "compatible",
+        "0.2.1-rc.2": "compatible",
+        "0.2.2-rc.5": "compatible",
+        "0.2.3-alpha.3": "compatible"
+      },
+      "profiles": [
+        "web"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "directories": {
+    "doc": "docs",
+    "lib": "lib",
+    "test": "test"
+  },
+  "optionalDependencies": {
+    "@tencent-qqmail/agently-cli": "^1.0.18",
+    "mpg123-decoder": "1.0.3",
+    "sharp": "0.35.5",
+    "silk-wasm": "3.7.1"
+  }
+}

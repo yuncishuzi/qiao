@@ -1,0 +1,932 @@
+# Qiao's launch patch. Qiao starts dsh with `--profile web --patch <this file>`,
+# so everything here applies only inside Qiao and is never written to ~/.dsh:
+# dsh-go and the dsh CLI keep the stock web profile.
+#
+# Qiao sets these variables on the dsh process:
+#   QIAO_VERSION the client version, for Settings → About Qiao
+#   QIAO_FLAVOR_LABEL 「测试版 <date> <commit>」 in a test build (flavor.go), unset otherwise
+#   QIAO_ACCOUNT JSON {name, workspace, orgId} of the local home (workspace.go),
+#                for the default project directory
+#   QIAO_BSK_PATH    the bsk CLI, installed or downloading, for browser-skill (bsk.go);
+#                    unset while the external browser is off (extbrowser.go)
+#   QIAO_DSH_PACKAGE the runtime's @deepseek-ai/dsh/package.json, which
+#                    browser-skill resolves its dsh imports from
+#   QIAO_DEV_TOOLS   "1" in dev builds only (devtools.go): turns on qiao-devchat
+#                    and qiao-devmenu
+#   QIAO_DESKTOP_TOOLS "1" in dev builds and in release builds on macOS
+#                    (devtools.go): turns on qiao-desktop (computer use, the
+#                    quick box), Qiao's pointer instead of cua-animations, and
+#                    no per-session keyboard/mouse question
+#
+# Qiao's own plugins are named dsh-qiao-*. Qiao writes the ones it embeds to
+# the plugins directory next to this file and replaces {{QIAO_PLUGINS}} with
+# its absolute path (launchpatch.go).
+#
+# A row here replaces the targeted row's whole `config`.
+
+# ── DeepSeek brand, analytics and uploads ───────────────────────────────────
+# dsh-qiao-brand (below) rewrites "DeepSeek Harness" / "Harness" / "DSH" in the
+# UI copy and adds Settings → About Qiao; brandJS (brand.go) paints the Q mark
+# into the empty brand slots.
+- id: ui-brand-official
+  disabled: true
+- id: product-analytics
+  disabled: true
+- id: desktop-product-telemetry
+  disabled: true
+- id: plugin-package-inventory-deepseek
+  disabled: true
+- id: session-log-deepseek
+  disabled: true
+- id: ui-settings-session-log
+  disabled: true
+# dsh's feedback (thumbs on a reply, "Feedback" in a session's More menu) uploads the
+# whole Session log to DeepSeek's collector when submitted (session-telemetry-otel,
+# FEEDBACK_ONLY). The community edition sends no feedback anywhere: the upload and dsh's
+# own feedback UI (the thumbs too) are off.
+- id: session-telemetry-otel
+  disabled: true
+- id: ui-message-feedback
+  disabled: true
+- id: message-feedback
+  disabled: true
+# dsh's settings shell (ui-settings-general: the sidebar.settings seat, the
+# settings.* slots, General, ⌘,) is replaced by dsh-qiao-settings (below), which
+# declares the same slots and store and draws Qiao's full-page settings. Only one
+# plugin can declare a slot, so dsh's shell must be off. The DeepSeek "Preview
+# Notice" is an onboarding step of ui-settings-models, which is off too (see
+# "Settings: no Models" below); turning that row on brings the notice back at
+# first start (nothing marks it read any more), so deal with it first.
+- id: ui-settings-general
+  disabled: true
+# Settings Qiao starts users on (busyEnter steer, foldedReplies final) are NOT
+# set here: this file is a --patch overlay above the profile patch, and dsh's
+# config editor refuses any change an overlay would override, so the Settings
+# page snapped back. They are written once into the profile patch instead
+# (settings_seed.go).
+# The base prompt opens with "You are an AI agent powered by DeepSeek Harness.",
+# which makes the agent introduce itself as DSH; dsh-qiao-brand adds a Qiao
+# identity section after the persona instead, then the "how to work" rules.
+# Most of Qiao's users do not write code, so the persona is a general assistant
+# here. Every Agent session runs an agent preset whose own persona row (still
+# "coding agent" in Standard and Batch) shadows this one; dsh-qiao-brand swaps
+# that line for this text at assembly, and leaves Creator mode's persona (it
+# changes Qiao itself) and Bot sessions alone. This value covers a session
+# without a preset.
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+    personaPrefix: >-
+      You are an AI assistant powered by the {{model}} model. You do the user's
+      work with them: documents, data, research, and code.
+
+# ── DeepSeek account, models and web search ──────────────────────
+- id: deepseek-account
+  disabled: true
+- id: ui-settings-account
+  disabled: true
+# DeepSeek account notifications; since dsh 0.3.0 it waits for ui-settings-account's
+# accountUi, so with that row off it never starts and the Plugins page reports
+# "waiting for activation".
+- id: ui-account-notifications
+  disabled: true
+# Importing DeepSeek chat exports (dsh 0.3.0): not a Qiao feature (user 2026-12-14).
+- id: deepseek-chat-import
+  disabled: true
+
+# ── dsh's own remote access (0.3.0) ─────────────────────────────────────────
+# remote-connection is dsh's QR login, private login links and owner-approved
+# browser pairing (Settings → 远程连接); device-hub and ui-device-info only serve
+# it. This edition has no remote access.
+- id: remote-connection
+  disabled: true
+- id: device-hub
+  disabled: true
+- id: ui-device-info
+  disabled: true
+# The API-key route is mounted by dsh-qiao-custom-models (deepseek.js) once the user
+# has saved a DeepSeek key, so an unusable DeepSeek never shows in the model list.
+- id: llm-deepseek
+  disabled: true
+- id: llm-deepseek-account
+  disabled: true
+- id: deepseek-llm-api-extensions
+  disabled: true
+- id: web-search-deepseek
+  disabled: true
+
+# ── Web search ──────────────────────────────────────────────────────────────
+# Left to dsh: search uses DeepSeek's Search API with the user's own key, set in
+# Settings → Web search; without a key the model is not offered web_search.
+# Fetch is the local http provider and needs none.
+
+# ── Settings: no dsh Models section ─────────────────────────────────────────
+# dsh's Models page lists pi-ai's catalog of forty-odd providers to pick from;
+# Qiao names no providers (user 2026-12-07). The user's own model services are
+# added in Settings → Custom models (dsh-qiao-custom-models below) by protocol,
+# address, key and model ids, into the same llm-pi-ai user layer. The Models page
+# also carries the Preview Notice and the DeepSeek sign-in dialog.
+# (The Built-in plugins section, ui-settings-plugins / -plugin-inventory, was
+# disabled here too until dsh 0.3.0 removed both rows.)
+# The shell, agent-loop and subagent cards stay: they register into
+# `plugins.item`, the built-in section of dsh's Plugins page (Extensions →
+# Plugins in Qiao), not into Settings, and disabling them empties that section.
+- id: ui-settings-models
+  disabled: true
+
+# ── Agent modes: Standard, Batch (PTC) and Creator ───────────────────────────
+# PTC has Standard's tools but routes them through run_code programs. On
+# deepseek-v4.1-flash it was no faster than Standard on average (only a
+# many-file rename gained; see the knowledge-base spec
+# 2026-10-29-qiao-batch-mode-design.md), so it stays opt-in: dsh-qiao-brand renames it
+# Batch mode with plain-language copy, and dsh lists it only while Settings →
+# General → Show coding view is on. Minimal is a bare terminal baseline for
+# comparing models and does not suit Qiao's users. dsh-qiao-brand tags Creator
+# as for advanced users.
+- id: preset-minimal
+  disabled: true
+# dsh's own Chat (0.3.0, id chat): web search and links only, no workspace
+# files. Its persona is a fixed DeepSeek line with `complete: true`, so
+# dsh-qiao-brand's Qiao identity never reaches it. Qiao's read-only preset
+# below takes its place under the name 聊天模式 (user 2026-12-14).
+- id: preset-chat
+  disabled: true
+# 聊天模式 (named 只读模式 until 2026-12-14; id stays readonly, which old
+# sessions and dsh-qiao-guard key on): reading, searching and answering only, beside
+# Standard / Batch / Creator (spec: knowledge-base
+# 2026-11-25-qiao-host-gates-design.md §3). Its rows give only read-only
+# tools: read / read_image (tool-fs with write and edit off), glob / grep, web
+# search and fetch, ask_user_question; no shell, no subagents, no skills, no
+# present. dsh-qiao-guard adds the host layer: the session's agent sees only the
+# whitelist in its lib/readonly.js (tools.restrict allow, so a tool added later
+# is out by default; kb search, memory lookups and session search are on it),
+# and any other call is denied before it runs. It publishes its own name, so
+# the menu shows 聊天模式 in every locale. Like every preset it can be picked while
+# the session is blank and locks at the first message.
+- insert:
+    - id: preset-readonly
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: readonly
+        name: 聊天模式
+        description: 问问题、讨论想法、查资料或看文件，不会改动任何东西。
+        order: 3
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                You are an AI assistant powered by the {{model}} model, in
+                Qiao's 聊天 (Chat) mode, which is read-only: you read files, search, look things
+                up and answer, and you never create, change or delete anything.
+                If the user asks for a change, say what you would change and ask
+                them to start a new conversation in 标准 (Standard) mode; never
+                say anything was saved or generated.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              read: true
+              readImage: true
+              write: false
+              edit: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+
+# ── Logging: what goes to qiao.log ───────────────────────────────────────────
+# dsh web mounts no output for dsh's logger (cordis), so ctx.logger lines stay
+# in memory. dsh-qiao-log mounts the one exporter: warnings and errors of Qiao's
+# plugins (logger names qiao-*), qiao-im's channels and dsh's skill loaders go
+# to stderr as `[qiao-log] <logger> <level>: …`, the only prefix dshd.go keeps
+# (plus qiao-im's own console lines). Plugins just log with ctx.logger.warn.
+- insert:
+    - id: qiao-log
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-log/index.js'
+
+# ── Settings → Custom models: the user's own model services ─────────────────
+# By protocol (OpenAI compatible / OpenAI Responses / Anthropic) with the user's
+# own address, key and model ids; no provider list. Written into llm-pi-ai's user
+# layer (routes my-*), keys into dsh's credential store. Not promoted anywhere:
+# the section sits last, before About.
+- insert:
+    - id: qiao-custom-models
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-custom-models/index.js'
+
+# New Agent sessions (and new Bots) start on the model the user last picked:
+# dsh saves every pick as agentDefaultModel into the web profile's patch.
+# There is deliberately no agent-default-model row here: a --patch overlay
+# outranks the profile patch, and dsh's config editor refuses any save it
+# would override, so the pick never stuck. Until the user picks one, the first
+# model of the first service added in Custom models becomes the default
+# (dsh-qiao-model, providerAdded).
+
+# ── Search across earlier conversations ─────────────────────────────────────
+# dsh-qiao-search shares its local index between the palette and qiao_search.
+# The dsh query service remains for inspecting Session logs. Its model tools
+# are hidden by dsh-qiao-search/session-search.js.
+# Both rows replace their whole config, so path restates the base value.
+# ── Dev plugins: live reload ────────────────────────────────────────────────
+# A dev build started with QIAO_DEV_PLUGINS=<working tree>/internal/app/plugins
+# loads Qiao's plugins from that tree (devplugins.go) and dsh's hmr watches it:
+# a saved client.js is swapped into the open page, a saved node half reloads
+# its plugin, no rebuild or restart. Unset (every release build): hmr keeps its
+# base value, no module roots.
+- id: hmr
+  config:
+    root: !!js "process.env.QIAO_DEV_PLUGINS ? [process.env.QIAO_DEV_PLUGINS] : []"
+
+- id: session-query-sqlite
+  config:
+    path: ':memory:'
+    openAt: first-search
+- insert:
+    - id: qiao-tool-session-query
+      name: '@deepseek-ai/dsh-tool-session-query'
+
+# ── Qiao's component library ────────────────────────────────────────────────
+# dsh-qiao-ui: the React components and design tokens every Qiao plugin page
+# uses (source: the qiao-ui repo, synced by scripts/sync-qiao-ui.sh). Its
+# node half is empty; the row is here so its client bundle joins the module
+# graph. Pages list it in `dsh.client.external` and `require("dsh-qiao-ui")`;
+# dsh loads it before them. It follows dsh's light/dark (body
+# data-ds-dark-theme) and registers its own zh/en strings.
+- insert:
+    - id: qiao-ui
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-ui/index.js'
+# dsh-qiao-theme: the theme bridge. dsh's own UI (conversation, sidebar, dsh's
+# settings, menus, tooltips, toasts) follows the qiao-ui palette on <html
+# data-qu-palette>: it maps --dsw-* tokens to qiao-ui tokens and hands them to
+# dsh's theme service (theme.overrideTokens, { light, dark } per token; dsh
+# picks the scheme and writes them on <body>). The values are read at run time
+# from two hidden probes (palette × light / dark), so a palette change in
+# qiao-ui needs no change here, and setPalette re-resolves them. Syntax
+# highlighting, charts, diffs and illustrations keep dsh's colours. The node
+# half is empty, like qiao-ui's; it must come after qiao-ui (it requires it).
+- insert:
+    - id: qiao-theme
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-theme/index.js'
+
+# ── Qiao brand: UI copy and Settings → About Qiao ───────────────────────────
+- insert:
+    - id: qiao-brand
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-brand/index.js'
+      config:
+        version: !!js process.env.QIAO_VERSION
+        # 「测试版」 for a test build (flavor.go), shown after the version.
+        flavor: !!js process.env.QIAO_FLAVOR_LABEL
+
+# ── Settings: Qiao's own shell ──────────────────────────────────────────────
+# dsh-qiao-settings takes dsh's settings shell over (ui-settings-general is off,
+# above): the same slots (settings.launcher, .section, .general.item, …), the
+# same store (open / close / select / openSection), ⌘,, the sidebar connection
+# status and the host release prompt, drawn as a full page with grouped
+# sections (账号 / 应用 / 关于; unknown sections go under 应用) and card rows.
+# It adds 外观 (theme color, dsh's light/dark and text size, 界面大小); the theme
+# color is one per computer, in the shell's shell-prefs.json (palette.go), read
+# from shellPrefsFile and written into the page head on load, so the app opens
+# in it without flashing the default first, in every workspace.
+- insert:
+    - id: qiao-settings
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-settings/index.js'
+      config:
+        shellPrefsFile: !!js process.env.QIAO_SHELL_PREFS_FILE
+        # quick-key.json: the quick box's key in use (quick_key.go), for
+        # 设置 → 快捷键 「快捷输入」.
+        quickKeyFile: !!js process.env.QIAO_QUICK_KEY_FILE
+
+- insert:
+    - id: qiao-workspaces
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-workspaces/index.js'
+
+# ── Dangerous deletes: stopped by the host, with full access too ────────────
+# dsh-qiao-guard checks every bash / pwsh call (run_code's inner calls too)
+# before it runs: a recursive delete of, or a wildcard delete in, the home,
+# Desktop, Downloads, Documents, Library, ~/.config or a system folder is
+# denied with a reason that has the model list the files for the user and, once
+# they agree, move them to the Trash. dsh asks no approvals under full access,
+# so this is the last line. Only clear patterns are matched (project cleanups
+# such as rm -rf node_modules pass); Bot sessions are not checked yet. Spec:
+# knowledge-base 2026-11-25-qiao-agent-prompt-experts-memory-design.md §A3.
+- insert:
+    - id: qiao-guard
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-guard/index.js'
+
+# ── Confirmation card: a step that needs the user's OK ─────────────────────
+# dsh-qiao-confirm: other plugins ask through globalThis[Symbol.for("qiao.confirm")]
+# (qiao-bot's add_mcp_server today) and the user answers on a card in the
+# conversation. dsh's full access rejects approval.request() before asking
+# anyone, so the card is the plugin's own (api/qiao-confirm).
+- insert:
+    - id: qiao-confirm
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-confirm/index.js'
+
+# ── Word / PowerPoint delivery check: fixed rules before the turn ends ──────
+# dsh-qiao-doccheck: when an Agent turn wrote a .docx / .pptx (changed in the
+# session's working directory this turn, or named in a tool call), the host
+# checks it before the turn closes (agent/turn-stopping): it opens, no blank
+# page or slide, headings present and not skipping levels, no leftover
+# placeholders, images and charts inside the file, pptx text boxes inside the
+# slide, at most 3 body fonts. No model call. A failure goes to the model as a
+# host message for one fix round; the second check is the last (the reply then
+# lists what still fails). A pass shows nothing. Bot sessions are not checked
+# yet. Spec: knowledge-base 2026-11-25-qiao-host-gates-design.md §2.
+- insert:
+    - id: qiao-doccheck
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-doccheck/index.js'
+
+# ── Experts: what kind of work, beside the mode's how ───────────────────────
+# dsh-qiao-experts: expert packs (experts/<id>/EXPERT.md: report writing,
+# spreadsheet analysis, research, slides). The mode (agent preset) stays how
+# the agent works; an expert only swaps the persona line and adds its steps and
+# pre-delivery check for that session, with the same tools and permissions.
+# A conversation's first message picks one by its keywords (no model call, no
+# wait); no keyword, no expert. Asking laya instead (the knowledge base's POST
+# /v1/systemone, one choice question over the experts' descriptions plus
+# "none", purpose "expert") is kept but off: route.laya: true turns it on, with
+# the wait capped at route.timeoutMs (1.5 s) and a top option under
+# route.minProbability (0.5) falling back to the keywords. Off because the
+# offline eval had laya right 26% of the time against 76% for the keywords
+# (production laya only has the model-routing checkpoint); turn it on once a
+# checkpoint is tuned for this question. The choice is a record in the session
+# log, so resume and fork keep it. There is no manual pick: the chip above the
+# composer shows only a picked expert, and its menu only turns it off (from
+# the next step).
+# Standard and Batch Agent sessions only. Counts by source (laya / keywords,
+# no content) are kept in stateFile on this computer only.
+# Spec §B.
+- insert:
+    - id: qiao-experts
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-experts/index.js'
+      config:
+        stateFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-experts.json' : ''"
+
+# ── Qiao sessions: Delete session in the workspace sidebar's session menu ──
+# dsh only archives sessions; dsh-qiao-sessions archives first (refusing a
+# running session) and then removes the session's folder from session storage,
+# together with the subagent sessions it started.
+- insert:
+    - id: qiao-sessions
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-sessions/index.js'
+
+# ── Qiao move: move a default-workspace chat into its own new project ───────
+# dsh-qiao-move: users who never create projects keep every chat, file and
+# AGENTS.md note in the auto-created default-workspace folder. After a turn in
+# such a chat (3+ user turns, files or AGENTS.md written), the composer dock
+# offers to move it: a new folder next to default-workspace is registered as a
+# project, the chat's files and the AGENTS.md lines the light model picked move
+# there, and a new session opens in it; that session carries an excerpt of the
+# old chat and the old → new paths as runtime context. The old chat is
+# archived. Session menu: 「移到新项目…」 on every Agent chat of any project (Bot
+# chats, found through botDir, excluded); from a non-default project files start
+# unticked and AGENTS.md lines are copied, not removed. Tool
+# move_to_new_project only shows the same card. Moves are recorded in stateFile. Naming the project and
+# picking notes cost one model call.
+- insert:
+    - id: qiao-move
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-move/index.js'
+      config:
+        stateFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-move.json' : ''"
+        botDir: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/bot' : ''"
+
+# ── Qiao backup: Settings → Backup & restore ────────────────────────────────
+# Saves this workspace's data on this computer (dsh home: Agent sessions, the
+# Bot team, memory, schedules; optionally Qiao's work folders) to a
+# .qiaobackup file, and stages one for restore. The shell swaps a staged
+# restore in before the next dsh launch (restore.go). Secrets, IM bindings and
+# browser sign-ins stay out.
+- insert:
+    - id: qiao-backup
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-backup/index.js'
+
+# ── The sidebar's Settings button and the shell's state ─────────────────────
+# Takes the settings.launcher seat the disabled ui-settings-account leaves
+# empty. It also puts
+# the first-use project directory at <Documents>/qiao/<workspace id>/ instead
+# of <Documents>/deepseek-harness/.
+- insert:
+    - id: qiao-account
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-account/index.js'
+      config:
+        account: !!js process.env.QIAO_ACCOUNT
+        # ready.json of a client downloaded in the background (update.go),
+        # for the account button's "restart to update".
+        updateFile: !!js process.env.QIAO_UPDATE_FILE
+        # update-check.json: how the last manual "check for updates" went
+        # (updatecheck.go), read by 设置 → 关于 Qiao.
+        checkFile: !!js process.env.QIAO_UPDATE_CHECK_FILE
+        # update-notes.json: release notes of the staged update, of the update
+        # just installed and of recent versions (notes.go).
+        notesFile: !!js process.env.QIAO_UPDATE_NOTES_FILE
+        # autostart.json: whether Qiao starts in the background at login
+        # (autostart.go), read by 设置 → 通用 「开机时在后台启动」.
+        autostartFile: !!js process.env.QIAO_AUTOSTART_FILE
+        # shell-prefs.json: the shell's own UI prefs; its "ui-zoom" is the
+        # level of 设置 → 通用 「界面大小」 (uizoom.go).
+        shellPrefsFile: !!js process.env.QIAO_SHELL_PREFS_FILE
+        # Per-launch secret of the shell, for GET /qiao-account/v1/shell/busy
+        # (autostart.go: no restart to update while a session runs).
+        shellSecret: !!js process.env.QIAO_SHELL_SECRET
+        version: !!js process.env.QIAO_VERSION
+        # Demo only: QIAO_DEMO_UPDATE=<version> makes the account button (and
+        # its menu item) show a staged update without one downloaded. Clicking
+        # it is a no-op: the shell has no ready.json to install. The tray menu
+        # is not affected; it reads ready.json directly.
+        demoUpdate: !!js process.env.QIAO_DEMO_UPDATE
+        # Host-side UI prefs (the "help improve Qiao" notice was seen): the page's
+        # origin changes every launch, so localStorage does not keep them.
+        prefsFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-account.json' : ''"
+        # Records of a client that ended unexpectedly (crashwatch.go), for the
+        # 「Qiao 上次意外退出了」 dialog.
+        crashDir: !!js "process.env.QIAO_LOG_DIR ? process.env.QIAO_LOG_DIR + '/crash' : ''"
+
+# ── Office: Word, PowerPoint and Excel over the Office component ────────────
+# Since dsh 0.2.2 the web profile mounts office-kit (LibreOffice Kit rendering,
+# also behind qiao-bot's presented/pdf), workspace-dependencies (Desktop only)
+# and skill-office (its packaged skills, Python from the user's PATH). The
+# document tools (document_render / document_convert / document_recalculate;
+# dsh-tool-document, named dsh-tool-office with office_* tools before 0.3.0) are
+# only in the Standard and Batch presets. Qiao patches the first two instead of
+# inserting its own rows (a second skill-office registers the skill provider
+# "dsh-office" again and dsh refuses it) and inserts tool-document as a host row,
+# so Bots and the other presets have the tools too. office.go downloads the Office component (Python
+# with python-docx, python-pptx, openpyxl and pandas) and sets the DSH_BUNDLED_*
+# variables below; without them all three stay disabled, as before, rather than
+# sending the user to install Python packages. The skills are dsh's packaged
+# ones, which match these tools, but read from Qiao's own byte-for-byte copy
+# (plugins/dsh-office-skills, scripts/sync-office-skills.sh) through assetRoot:
+# the published 0.2.2-rc.3 runtime zips lost every *.md in dsh-go's prune, so
+# skill-office found no SKILL.md and dropped its skills (broken since client
+# 0.1.51). Since dsh 0.3.0 it has one skill, `office` (office-docx/pptx/xlsx
+# were folded into it). The copy
+# keeps them independent of how the runtime was packaged; dsh-compat fails when
+# it drifts from the runtime's assets. skill-office joins assetRoot with each
+# skill name and only requires an absolute path, so the Windows form C:/... of
+# the plugins directory works. The component's office-skills/ are older and unused.
+# qiao-bot's own `office` skill (rank 550) shadows dsh's and adds office-tools
+# and the Chinese-font note; tool-document keys its tools off the skill name, so
+# both work.
+# The cloud computer (scripts/cloud-host, QIAO_CLOUD_COMPUTER=1) has no Office
+# component: its image puts a Python with the same four libraries first on
+# PATH (/opt/py), so skill-office runs there with pythonEnvironment `user`
+# (dsh's own choice for non-desktop profiles) and tool-document, which needs only
+# the office-kit row, is on too; the cloud image swaps office-kit's WASM
+# LibreOffice Kit for scripts/cloud-host/soffice-kit (native soffice, ~150 MB
+# instead of ~1.4 GB per conversion). workspace-dependencies stays off there.
+- id: workspace-dependencies
+  disabled: !!js '!process.env.DSH_BUNDLED_PRIMARY_RUNTIME'
+  config:
+    source: !!js 'process.env.DSH_BUNDLED_PRIMARY_RUNTIME || "/"'
+- id: skill-office
+  disabled: !!js '!process.env.DSH_BUNDLED_PRIMARY_RUNTIME && process.env.QIAO_CLOUD_COMPUTER !== "1"'
+  config:
+    assetRoot: '{{QIAO_PLUGINS}}/dsh-office-skills'
+    pythonEnvironment: !!js 'process.env.DSH_BUNDLED_PRIMARY_RUNTIME ? "workspace-dependencies" : "user"'
+- insert:
+    - id: qiao-tool-document
+      name: '@deepseek-ai/dsh-tool-document'
+      disabled: !!js '!process.env.DSH_BUNDLED_PRIMARY_RUNTIME && process.env.QIAO_CLOUD_COMPUTER !== "1"'
+
+# ── Qiao model picker: one panel with the model list and a thinking-effort slider
+# Registers the composer's conversation.input.model seat at priority -1, which
+# shadows ui-model-selection's two-level menu (the lowest priority renders);
+# both read and write the same per-session model directory, so /model keeps
+# working. It lists the models of the user's own services.
+- insert:
+    - id: qiao-model
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-model/index.js'
+
+# ── Conversation debug tool (dev builds only) ───────────────────────────────
+# dsh-qiao-devchat registers the provider qiao-debug with one model, script
+# (「调试剧本」, last in the model panel under its own 调试 group): every message
+# gets a scripted, streamed reply through the real pipeline — reasoning, text,
+# tool calls dsh really runs (approval and question cards, diffs), the error
+# card and usage numbers. No network, no credits; it writes only under the
+# workspace's .qiao-debug/. Keywords pick the scenario (「帮助」 lists them).
+# QIAO_DEV_TOOLS=1 is set on the dsh process by `task build DEV=true` builds
+# only (devtools.go); release builds drop it, so the row stays disabled.
+- insert:
+    - id: qiao-devchat
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-devchat/index.js'
+      disabled: !!js 'process.env.QIAO_DEV_TOOLS !== "1"'
+
+# ── Debug menu (dev builds only) ────────────────────────────────────────────
+# dsh-qiao-devmenu: a page at http://127.0.0.1:5190/__qiao_dev/debug (listens
+# on 127.0.0.1 only; 「开发 → 调试菜单」 opens it, Ctrl+Shift+F12 on Windows)
+# that jumps the app to any page and puts it into states (signed out, quota
+# used up, offline, narrow window, empty / loading / long lists …) with fake
+# data kept in the page only, and marks moments (#n with a screenshot) for
+# scripts/devmenu/debug-log.mjs. Plugins register their actions on the page
+# global __qiaoDebug, which only this row writes into the page. Same switch
+# as qiao-devchat: release builds never set QIAO_DEV_TOOLS.
+- insert:
+    - id: qiao-devmenu
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-devmenu/index.js'
+      disabled: !!js 'process.env.QIAO_DEV_TOOLS !== "1"'
+      config:
+        port: !!js "Number(process.env.QIAO_DEV_MENU_PORT) || 5190"
+
+# ── Faster computer use: the desktop tool (QIAO_DESKTOP_TOOLS) ──────────────
+# On in dev builds and, for the 0.2.16 computer-use test package, in release
+# builds on macOS (devtools.go desktopToolsOn); Windows release builds keep
+# dsh-cua as shipped.
+# dsh-qiao-desktop registers `desktop`: one call runs several lines of UI
+# commands (find / fill / check / menu / key / submit / expect / wait) and the
+# host finds each control by name, runs it in the background, reads values back
+# and waits for the window to change, so the model is not asked after every
+# step. It goes through dsh's own tool pipeline to dsh-cua (`cua_run_code`),
+# so consent, approvals and the user-active check stay dsh-cua's; dsh is not
+# patched. cua_run_code stays as the way out for what desktop cannot do
+# (loops, drags, odd controls). Standard preset only for now. Dev builds only
+# until the real-model A/B against cua_run_code passes. Spec: knowledge-base
+# 2026-12-17-qiao-cua-fast-design.md (P1).
+# 12-17 21:23-23:30 dev builds gave the model dsh-cua's one-step `cua` instead
+# of cua_run_code (agentPreset false). Undone: when desktop could not do
+# something the model fell back to one-step cua and failed there - it wrote
+# `params` as a JSON string (12 refused calls, two runs stopped), lost track of
+# app/window handles, and could not loop (2048).
+- insert:
+    - id: qiao-desktop
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-desktop/index.js'
+      disabled: !!js 'process.env.QIAO_DESKTOP_TOOLS !== "1"'
+# dsh-cua-animations (dsh's pointer and window border while computer use works)
+# is off where Qiao draws its own pointer (with the desktop tool):
+# dsh's pointer shows no words, and it holds every mouse input until its
+# animation has played (a drawing's points waited ~0.2-0.7 s each). Qiao's
+# pointer (pointer_overlay.go, fed by dsh-qiao-desktop from
+# cua/operation-prepare) glides to each place with a bubble that says what is
+# being done, and holds nothing. Release runtimes have no animator yet anyway.
+- id: cua-animations
+  disabled: !!js 'process.env.QIAO_DESKTOP_TOOLS === "1"'
+# dsh-cua asks 「允许智能体直接控制你的键盘和鼠标吗？」 once per session before
+# real mouse/keyboard input (drawing, Feishu list rows, page toolbars) and has
+# no "always allow", so every new session asked again (user 12-18). Builds
+# with the desktop tool no longer ask; desktop still waits while the user is
+# typing or moving the mouse. Builds without it (Windows release) keep the
+# question until Settings has a switch for it. agentPreset is repeated so the
+# entry stays as dsh ships it.
+- id: cua-macos
+  config:
+    agentPreset: ptc
+    requireSystemInputApproval: !!js 'process.env.QIAO_DESKTOP_TOOLS !== "1"'
+- id: cua-windows
+  config:
+    agentPreset: ptc
+    requireSystemInputApproval: !!js 'process.env.QIAO_DESKTOP_TOOLS !== "1"'
+
+# ── IM bots: WeChat, Feishu, DingTalk, WeCom and QQ ─────────────────────────
+# qiao-im: Qiao's build of DSH-IM (github.com/xmanrui/dsh-im, MIT), from the
+# qiao branch of the fork at ../qiao-plugins/qiao-im: domestic channels only, no
+# npm self-update, no AI Office Connector (see QIAO.md there);
+# scripts/sync-qiao-im.sh copies its build in.
+# Bots run in this dsh process, so they answer only while Qiao is open. Their
+# settings live under DSH_HOME and their secrets in dsh's credential store
+# (scoped by the plugin's own name, not this row's id), so bots bound with a
+# `dsh plugin add`-installed DSH-IM keep working once that copy is removed.
+- insert:
+    - id: qiao-im
+      name: '{{QIAO_PLUGINS}}/qiao-im/lib/index.js'
+
+# ── Browser: BrowserSkill drives the user's own Chrome with its logins ──────
+# browser-skill: BrowserSkill's dsh plugin (github.com/Tencent/BrowserSkill,
+# MIT), vendored by scripts/sync-browser-skill.sh with its dsh import loaded
+# from the runtime (qiao-dsh.mjs). Since 0.6 it registers only the
+# browser-skill skill and the agent runs `bsk` in the shell; the skill's
+# description sends the model there for the user's own Chrome or Edge.
+# qiao-entry.mjs wraps it: the daemon runs in dsh's process (its own
+# supervision, also once a background download finishes; BSK_AUTO_START=0 for
+# shell commands, so no daemon starts inside the sandbox or Windows' job
+# object), and before `bsk open` it starts
+# Chrome or Edge in the background when one has the extension, or opens the
+# extension's store page and fails the command with what to tell the user.
+# The external browser is off unless the user turns it on in 扩展
+# (extbrowser.go). When on, bsk.go downloads the pinned bsk CLI in the
+# background and sets QIAO_BSK_PATH (dev builds only once it is installed;
+# without it the row stays disabled).
+- insert:
+    - id: browser-skill
+      name: '{{QIAO_PLUGINS}}/browser-skill/qiao-entry.mjs'
+      disabled: !!js '!process.env.QIAO_BSK_PATH'
+      config:
+        bskPath: !!js 'process.env.QIAO_BSK_PATH || "bsk"'
+        manageDaemon: false  # qiao-entry.mjs runs the daemon itself
+
+# ── Side conversations ───────────────────────────────────────────────────────
+# ui-sidechat: dsh's opt-in side conversations (/side, ⌥⌘S, the selection
+# capsule's 侧边对话, the right sidebar's start page): a fork of the session at
+# its latest event, opened as a right-sidebar tab, listed in the session
+# panel, not in the session list. dsh's default profile leaves it out; Qiao's
+# runtime installs the package next to dsh (scripts/sync-dsh.sh) and this row
+# is the package's own cordis.patch.yml insert. dsh resolves bare names only
+# within its own dependency tree and the profile's, so the row names the file:
+# {{QIAO_DSH_RUNTIME}} is the runtime directory (launchpatch.go), and a runtime
+# without the package leaves the row off. A forked session's usage row counts
+# only its own part (dsh-qiao-composer/branch-usage.js).
+- insert:
+    - id: ui-sidechat
+      name: '{{QIAO_DSH_RUNTIME}}/node_modules/@deepseek-ai/dsh-client-ui-sidechat/lib/index.js'
+      disabled: !!js '!process.getBuiltinModule("node:fs").existsSync("{{QIAO_DSH_RUNTIME}}/node_modules/@deepseek-ai/dsh-client-ui-sidechat/package.json")'
+
+# ── OA connectors: DingTalk and Feishu through their official CLIs ──────────
+# dsh-qiao-connectors: the dingtalk_cli / feishu_cli tools hand the agent the
+# full dws / lark-cli command line, run in the plugin's process (outside the
+# shell sandbox, which cannot write the CLIs' config) with this workspace's
+# sign-in; the Connectors card the Plugins page lists under its own
+# Productivity group installs a CLI and signs the user in with a device code.
+# QIAO_OA_CLI (oacli.go) carries the pinned CLI versions and where to download
+# them; the plugin fetches one the first time the user connects it. Without
+# the variable the panel shows connectors as unavailable and no tools appear.
+- insert:
+    - id: qiao-connectors
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-connectors/index.js'
+      config:
+        cli: !!js process.env.QIAO_OA_CLI
+
+# ── Built-in general skills: skill-creator ──────────────────────────────────
+# dsh-qiao-skills registers the skills under its skills/ directory. The web
+# profile ships no skill-creator; this one writes the user's skills to the
+# workspace's own $DSH_HOME/skills (the plugin fills the path into the skill
+# text), which dsh's skill-filesystem already scans and watches. With the
+# knowledge base's address and key it also syncs the workspace's team skills
+# (kb /v1/team-skills) into $DSH_HOME/team-skills and registers them.
+- insert:
+    - id: qiao-skills
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-skills/index.js'
+
+# ── Extensions: Qiao's own page in place of dsh's Plugins page ──────────────
+# dsh-qiao-extensions registers sidebar.panellist id `plugins` and main key
+# `plugins` at priority -1, so the sidebar entry and the page become
+# Extensions while ui-plugin-manager's entries stay underneath (navigation to
+# the Plugins panel lands here). Connections (dsh-qiao-connectors) and
+# abilities (dsh-qiao-skills, Office) register into the page's own
+# qiao.extensions.* slots; the Plugins card reveals ui-plugin-manager's page
+# (bundles, market, built-in settings) in the same panel. Both
+# ui-plugin-manager and ui-plugin-market stay enabled for that.
+- insert:
+    - id: qiao-extensions
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-extensions/index.js'
+
+# ── Document notes: select in the sidebar preview, hand notes to the agent ──
+# dsh-qiao-annotate adds an Annotate toggle to the document preview header
+# (sidebar.right.tab.document.actions) for Markdown, code and plain-text
+# previews: with it on, selecting a passage opens a note box; the notes of the
+# session collect above the composer (conversation.input.dock); Send posts them
+# as one message (file, line numbers, quoted text) that the chat shows as a
+# "N document notes" card through the plugin's own user-text rule.
+# The preview itself stays dsh's; Markdown line numbers come from re-reading
+# the file through remote.workspaceFiles. Browser-only; the node half is empty.
+- insert:
+    - id: qiao-annotate
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-annotate/index.js'
+
+# ── Browser tabs in the right sidebar (macOS prototype) ─────────────────────
+# dsh's own ui-sidebar-browser is on only in the Desktop profile (an Electron
+# <webview>); the web profile Qiao runs has none. dsh-qiao-browser registers
+# the `browser` tab kind (guide entry, Cmd+T) and draws the toolbar; the page
+# itself is a native WKWebView the shell lays over the tab's viewport
+# (browser.go, browser_darwin.go), so sites that refuse to be framed still
+# open. Its node half gives the agent the browser_tab_* tools and the
+# sidebar-browser skill: the agent works in its own tab of the session, which
+# pops open in the sidebar, through the shell's loopback endpoint
+# (browser_agent.go; QIAO_BROWSER_API and QIAO_BROWSER_TOKEN, set only on
+# macOS). The plugin registers nothing on other platforms yet.
+- insert:
+    - id: qiao-browser
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-browser/index.js'
+
+# ── Video understanding ─────────────────────────────────────────────────────
+# dsh-qiao-video gives the agent video_storyboard and video_zoom: a video file
+# (a chat attachment's saved path, or any local path) or a video-site link
+# becomes numbered storyboard sheets plus a timed transcript. Shot detection,
+# layout and frame choice are ported from dsh-video-storyboard (Apache-2.0,
+# see the plugin's NOTICE); speech is local SenseVoice through the runtime's
+# own sherpa-onnx-node (dsh's voice input dependency, found via
+# QIAO_DSH_PACKAGE), sharing dsh voice input's model files under
+# <DSH_HOME>/speech-to-text/sensevoice. Everything runs on the computer; only
+# the sheets and text reach the model. Design: knowledge-base
+# docs/superpowers/specs/2026-11-04-qiao-video-plugin-design.md.
+# The cloud computer (QIAO_CLOUD_COMPUTER=1) leaves video out for now (no
+# ffmpeg / yt-dlp / SenseVoice in its image, user 2026-11-23: rarely used,
+# keeps the image small): without the row its tools never reach the model.
+- insert:
+    - id: qiao-video
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-video/index.js'
+      disabled: !!js 'process.env.QIAO_CLOUD_COMPUTER === "1"'
+
+# ── Workbenches ─────────────────────────────────────────────────────────────
+# dsh-qiao-workbench: one right-sidebar editor per kind of work, which the
+# agent and the person edit together through the project's files (design:
+# knowledge-base docs/superpowers/specs/2026-12-10-qiao-workbench-design.md).
+# A workbench is a folder (workbench.json + SKILL.md + optional kind.js). The
+# client ships no workbench: their sources live in the qiao-workbench repo and
+# are installed from the cloud into <DSH_HOME>/workbenches/ (design:
+# 2026-12-10-qiao-workbench-cloud-design.md); a dev build can load them straight
+# from that repo with QIAO_WORKBENCH_DEV_DIR. Gives the agent workbench_open and
+# each installed kind's skill. Off on cloud computers for now.
+- insert:
+    - id: qiao-workbench
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-workbench/index.js'
+      disabled: !!js 'process.env.QIAO_CLOUD_COMPUTER === "1"'
+
+# ── The Mac's system calendar ───────────────────────────────────────────────
+# dsh-qiao-calendar gives the agent calendar_list and calendar_create. dsh has
+# no EventKit, so the tools post to the shell's loopback endpoint
+# (calendar_agent.go; QIAO_CALENDAR_API, QIAO_CALENDAR_TOKEN and
+# QIAO_CALENDAR_ENABLED, set on macOS only). The endpoint is served even while
+# the calendar is switched off — the card switches it on through the same
+# endpoint — but then every calendar operation is refused; with the switch off
+# (or on another platform) the plugin registers no tools at all, so the model
+# cannot even try.
+- insert:
+    - id: qiao-calendar
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-calendar/index.js'
+
+# ── Input prediction ────────────────────────────────────────────────────────
+# dsh-qiao-suggest: when a reply ends and the input box is empty, the user's small-task model
+# (dsh-qiao-local, lib/roles.js) guesses the user's next message from the last few lines of
+# the chat (text only, about 8000 characters at most); it shows in gray where
+# the placeholder is, and → fills it in. Agent mode's composer is drawn by the
+# plugin (conversation.input.overlay); Bot mode's chats ask the same endpoint
+# (POST api/qiao-suggest) through dsh-qiao-bot. The switch is in Settings →
+# General, on by default, kept in stateFile. The same switch and model drive
+# the new-session page's 「今天试试这个」 card: habit predictions from the
+# titles and start times of the user's own sessions on this computer (Bot
+# sessions, listed in botSessionsFile, and subagents left out), rewritten at
+# most once per part of the day, with the phone's rules (dsh-qiao-suggest/
+# ideas.js); kept in ideasFile. Both charge the user's credits.
+- insert:
+    - id: qiao-suggest
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-suggest/index.js'
+      config:
+        stateFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-suggest.json' : ''"
+        ideasFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-ideas.json' : ''"
+        botSessionsFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/bot/qiao-bot-sessions.json' : ''"
+
+# ── Session heatmap ─────────────────────────────────────────────────────────
+# dsh-qiao-heatmap: under the new-session composer, one cell per day for the
+# past year, shaded by how many sessions were started that day (Agent and Bot
+# sessions alike, subagents not counted), read from the session headers'
+# createdAt on this computer. Hidden while there are none. The switch is in
+# Settings → General, on by default, kept in stateFile. Signed in, it also
+# syncs with the knowledge base (POST/GET
+# /v1/client/workspace-session-days): each counted session goes up as
+# (SHA-256 of its id, local day), nothing else, and each day shows this
+# workspace's cloud total (all of the account's computers, this workspace
+# only: personal and team workspaces count apart, as their sessions do) plus
+# this computer's sessions not yet confirmed uploaded. Uploaded hashes are
+# kept per key in syncFile, under DSH_HOME (one per workspace).
+# Not signed in, offline or a kb error: this computer's sessions only. Off:
+# neither uploads nor reads. Spec: knowledge-base
+# 2026-11-30-qiao-heatmap-cloud-sync-design.md.
+- insert:
+    - id: qiao-heatmap
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-heatmap/index.js'
+      config:
+        stateFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-heatmap.json' : ''"
+        syncFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-heatmap-sync.json' : ''"
+
+# ── Conversation page ───────────────────────────────────────────────────────
+# dsh-qiao-chat: the Agent conversation page in Qiao's look. dsh's ChatView
+# and InputBar stay the hosts, so every slot other plugins fill keeps working;
+# the plugin only takes over slot entries from below dsh's own (lower priority,
+# same key, wildcard fence layers) plus layout CSS on dsh's data-* attributes:
+# the approval and question cards (conversation.composer chain; answers still
+# go through PendingApproval / PendingQuestion.answer, which dsh-qiao-guard
+# relies on), an error card above the input box (conversation.input.dock) with
+# dsh's red error row turned into one faint line, tool-call activity rows for
+# the common tools (tool.call.toolview by tool name; the rest keep dsh's row),
+# user bubbles (user / steering nodes, body still dsh's user.content factory),
+# the expanded reasoning body and code-fence frames. Always on since
+# 2026-12-02 (the preview switch was dropped). The node half is empty.
+# Spec: knowledge-base 2026-12-02-qiao-agent-chat-design.md.
+- insert:
+    - id: qiao-chat
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-chat/index.js'
+
+# ── Input box ───────────────────────────────────────────────────────────────
+# dsh-qiao-composer: the Agent input box in Qiao's look. dsh's InputBar
+# (conversation.composer.bar) stays the host, so the editor, @ / command chips,
+# IME, paste, Enter / Cmd+Enter / Esc Esc and every slot other plugins fill keep
+# working; the plugin takes over InputBar's own child slots from below dsh's
+# entries: the access-mode picker (conversation.input.permission, sends
+# /permission <preset>, same presets and risk confirmations as dsh), the plan
+# toggle (conversation.input.plan, /plan and /plan off), the attachment rail
+# (conversation.input.attachments, same owner callbacks) with an Add files
+# button (conversation.input.left), the queue strip (conversation.input.dock id
+# queue) and a context meter (conversation.composer.dock; dsh's own ring is
+# hidden so only one shows), plus card / send-button CSS on data-* anchors.
+# The card's top edge drags the text area taller (double-click: back to auto);
+# the height is the node half's only job, kept in stateFile (api/qiao-composer).
+# Always on.
+# Spec: knowledge-base 2026-12-02-qiao-agent-chat-design.md §2.4.
+- insert:
+    - id: qiao-composer
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-composer/index.js'
+      config:
+        stateFile: !!js "process.env.DSH_HOME ? process.env.DSH_HOME + '/qiao-composer.json' : ''"
+
+# ── Global search (⌘K) ──────────────────────────────────────────────────────
+# dsh-qiao-search: one palette (⌘K / Ctrl+K, the sidebar's 搜索 row, Bot mode's
+# own row) over this computer's sessions (Agent and Bot alike, subagents left
+# out), the files they delivered, the projects' files (dsh's packaged rg,
+# .gitignore kept), Bot memory, skills and MCP servers; then, from the
+# knowledge base, document names and memories (GET /v1/find, no search
+# counted). Sessions go into its own in-memory SQLite with a trigram FTS index
+# (node:sqlite), built on the first open and kept up to date by each session's
+# revision; nothing of it leaves this computer. A deep search (POST
+# /v1/search, counted) runs only when the user picks that row. An older kb
+# without /v1/find: the knowledge base groups just don't show. Spec:
+# knowledge-base 2026-11-30-qiao-global-search-design.md.
+- insert:
+    - id: qiao-search
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-search/index.js'
+
+# ── Without a cloud: incognito sessions, and memory in Agent mode ───────────
+# dsh-qiao-local (open edition only) keeps both on this computer.
+- insert:
+    - id: qiao-local
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-local/index.js'
+
+# ── Bot mode: a team of long-lived assistants ───────────────────────────────
+# qiao-bot is the Bot mode's backend (internal/app/plugins/qiao-bot, derived from
+# DS-Bot 0.2.4, github.com/Fei2411/DS-Bot, Apache-2.0; its README.md says how):
+# Bots, group chats, memory, schedules, secrets and the Office tools, behind
+# POST api/bot and the api/bot/feed stream. Qiao draws the Bot pages in
+# dsh-qiao-bot. The host
+# makes the team, and the Main Bot 小巧, on the first read of `state`, which
+# dsh-qiao-bot sends only once the user picks Bot mode. The row id stays `bot`
+# (DS-Bot's), so saved settings and the team's data folder DSH_HOME/bot stay.
+# Its Office skills (office, office-tools) register for every Session, Agent
+# mode included; dsh-compat checks its router against the installed one.
+# qiao-deep-view is deep-view's view cards (show_view) as a web plugin, built by
+# scripts/qiao-bot/deep-view; the Bot pages render it through their slot qiao.bot.view.
+- insert:
+    - id: bot
+      name: '{{QIAO_PLUGINS}}/qiao-bot/index.js'
+      config:
+        mainName: 小巧
+        mainRole: 团队负责人
+        # What Qiao remembers about the user stays in $DSH_HOME/bot/memory/user.json: there is no cloud here.
+        localMemory: true
+    - id: qiao-bot
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-bot/index.js'
+    - id: qiao-deep-view
+      name: '{{QIAO_PLUGINS}}/dsh-qiao-deep-view/index.js'
+# A group chat's own Session calls group_relay with no arguments once per round
+# by design (groups.js), so dsh's repeat reminder told it at the 8th round that
+# its calls "are not making progress" (bot lab, 2026-11-08). Excluded calls
+# neither count nor reset the chain. The other values, and dsh-base's own
+# exclude / restartCountAfter lists (since dsh 0.3.0), are restated because this
+# row replaces the whole config.
+- id: repeat-tool-reminder
+  config:
+    thresholds: [3, 5, 8]
+    exclude: [todo_write, team_task_update, update_goal, group_relay]
+    restartCountAfter: [wait_agent, job_output, ask_user_question]
+    argumentsPreviewChars: 500
+
+# ── More menus: on in Agent mode, only "Create your plugin" ────────────────
+# dsh's entry-customization (since 0.2.1-rc.4) puts a More menu under the
+# sidebar entries, after the conversation View tabs and on the right
+# sidebar's start page. "Create your plugin" opens a new Creator mode draft
+# with a one-line prompt for that region, not sent; dsh-qiao-brand turns
+# "DSH" in it into "Qiao". "Browse more plugins" is left out: Qiao's users
+# find plugins on the Extensions page, so dsh-qiao-extensions shadows the
+# row's three menu registrations with dsh's own component and an empty
+# pluginNavigation (the item draws only while that service is seen). With the
+# row on, the sidebar and guide entries can be unpinned into the More menu.
+# Bot mode shows none of them: dsh-qiao-bot hides the sidebar's panel list,
+# More row included (html[data-qiao-mode=bot]), and its page takes the place
+# of the conversation and the right sidebar. compat.test.mjs anchors the
+# parts Qiao relies on.
